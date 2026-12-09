@@ -10,6 +10,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -25,7 +26,10 @@ public class AppRuleEditActivity extends BaseActivity {
     private String packageName;
     private String appName;
 
+    private MaterialSwitch switchDisableCapture;
     private MaterialSwitch switchEnableRule;
+    private MaterialCardView cardCustomFilter;
+    private MaterialButton btnDeleteRule;
     private TextInputLayout tilBlockKeywords;
     private TextInputEditText tietBlockKeywords;
     private TextInputLayout tilAllowKeywords;
@@ -69,26 +73,38 @@ public class AppRuleEditActivity extends BaseActivity {
             ivIcon.setImageResource(R.drawable.ic_code);
         }
 
+        switchDisableCapture = findViewById(R.id.switch_disable_capture);
         switchEnableRule = findViewById(R.id.switch_enable_rule);
+        cardCustomFilter = findViewById(R.id.card_custom_filter);
         tilBlockKeywords = findViewById(R.id.til_block_keywords);
         tietBlockKeywords = findViewById(R.id.tiet_block_keywords);
         tilAllowKeywords = findViewById(R.id.til_allow_keywords);
         tietAllowKeywords = findViewById(R.id.tiet_allow_keywords);
 
         MaterialButton btnSave = findViewById(R.id.btn_save_rule);
-        MaterialButton btnDelete = findViewById(R.id.btn_delete_rule);
+        btnDeleteRule = findViewById(R.id.btn_delete_rule);
 
-        switchEnableRule.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            tilBlockKeywords.setEnabled(isChecked);
-            tietBlockKeywords.setEnabled(isChecked);
-            tilAllowKeywords.setEnabled(isChecked);
-            tietAllowKeywords.setEnabled(isChecked);
-        });
+        switchDisableCapture.setOnCheckedChangeListener((buttonView, isChecked) -> updateControls());
+        switchEnableRule.setOnCheckedChangeListener((buttonView, isChecked) -> updateControls());
 
         loadExistingRule();
 
         btnSave.setOnClickListener(v -> saveRule());
-        btnDelete.setOnClickListener(v -> deleteRule());
+        btnDeleteRule.setOnClickListener(v -> deleteRule());
+    }
+
+    private void updateControls() {
+        boolean captureDisabled = switchDisableCapture.isChecked();
+        boolean filtersEnabled = !captureDisabled && switchEnableRule.isChecked();
+
+        switchEnableRule.setEnabled(!captureDisabled);
+        cardCustomFilter.setAlpha(captureDisabled ? 0.4f : 1f);
+        btnDeleteRule.setEnabled(!captureDisabled);
+        btnDeleteRule.setAlpha(captureDisabled ? 0.4f : 1f);
+        tilBlockKeywords.setEnabled(filtersEnabled);
+        tietBlockKeywords.setEnabled(filtersEnabled);
+        tilAllowKeywords.setEnabled(filtersEnabled);
+        tietAllowKeywords.setEnabled(filtersEnabled);
     }
 
     private void loadExistingRule() {
@@ -98,34 +114,30 @@ public class AppRuleEditActivity extends BaseActivity {
 
             runOnUiThread(() -> {
                 if (existingRule != null) {
+                    switchDisableCapture.setChecked(existingRule.blockAll);
                     switchEnableRule.setChecked(existingRule.isRuleEnabled);
                     tietBlockKeywords.setText(existingRule.blockKeywords);
                     tietAllowKeywords.setText(existingRule.allowKeywords);
-
-                    tilBlockKeywords.setEnabled(existingRule.isRuleEnabled);
-                    tietBlockKeywords.setEnabled(existingRule.isRuleEnabled);
-                    tilAllowKeywords.setEnabled(existingRule.isRuleEnabled);
-                    tietAllowKeywords.setEnabled(existingRule.isRuleEnabled);
                 } else {
+                    switchDisableCapture.setChecked(false);
                     switchEnableRule.setChecked(false);
-                    tilBlockKeywords.setEnabled(false);
-                    tietBlockKeywords.setEnabled(false);
-                    tilAllowKeywords.setEnabled(false);
-                    tietAllowKeywords.setEnabled(false);
+                    tietBlockKeywords.setText("");
+                    tietAllowKeywords.setText("");
                 }
+                updateControls();
             });
         });
     }
 
     private void saveRule() {
+        boolean captureDisabled = switchDisableCapture.isChecked();
         boolean isRuleEnabled = switchEnableRule.isChecked();
         String blockKeywords = tietBlockKeywords.getText() != null ? tietBlockKeywords.getText().toString().trim() : "";
         String allowKeywords = tietAllowKeywords.getText() != null ? tietAllowKeywords.getText().toString().trim() : "";
 
         AppExecutor.execute(() -> {
             AppDatabase db = AppDatabase.getInstance(this);
-            AppRuleEntity existing = db.appRuleDao().getRuleSync(packageName);
-            boolean blockAll = isRuleEnabled ? false : (existing != null && existing.blockAll);
+            boolean blockAll = captureDisabled;
 
             AppRuleEntity newRule = new AppRuleEntity(packageName, appName, blockAll, blockKeywords, allowKeywords, isRuleEnabled);
             db.appRuleDao().insert(newRule);

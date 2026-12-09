@@ -147,6 +147,8 @@
 <string name="rule_title_format">ルール: %s</string>
 <string name="enable_custom_filter_title">カスタムフィルターを有効化</string>
 <string name="enable_custom_filter_desc">このアプリに以下のキーワードおよび正規表現フィルターを適用します。</string>
+<string name="disable_capture_title">このアプリのキャプチャを無効にする</string>
+<string name="disable_capture_desc">このアプリからのすべての通知の記録を停止します。オンの間はキーワードフィルターは無視されます。</string>
 <string name="dialog_app_action_title">アプリの操作</string>
 <string name="dialog_app_action_history">通知履歴を表示</string>
 <string name="dialog_app_action_rules">記録ルールの設定</string>

@@ -147,6 +147,8 @@
 <string name="rule_title_format">规则：%s</string>
 <string name="enable_custom_filter_title">启用自定义过滤规则</string>
 <string name="enable_custom_filter_desc">对此应用应用以下关键词和正则表达式过滤。</string>
+<string name="disable_capture_title">对此应用停用捕获</string>
+<string name="disable_capture_desc">停止记录来自此应用的所有通知。开启此选项时将忽略关键词过滤。</string>
 <string name="dialog_app_action_title">应用选项</string>
 <string name="dialog_app_action_history">查看通知历史</string>
 <string name="dialog_app_action_rules">配置记录规则</string>

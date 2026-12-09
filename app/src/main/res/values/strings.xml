@@ -212,6 +212,8 @@
 <string name="rule_title_format">Rule: %s</string>
 <string name="enable_custom_filter_title">Enable Custom Filter Rule</string>
 <string name="enable_custom_filter_desc">Apply keyword and regex filters below to this app.</string>
+<string name="disable_capture_title">Disable Capture for This App</string>
+<string name="disable_capture_desc">Stop recording all notifications from this app. Keyword filters are ignored while this is on.</string>
 <string name="dialog_app_action_title">App Options</string>
 <string name="dialog_app_action_history">View Notification History</string>
 <string name="dialog_app_action_rules">Configure Logging Rules</string>

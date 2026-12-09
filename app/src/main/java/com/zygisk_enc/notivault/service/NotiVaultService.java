@@ -12,6 +12,7 @@ import com.zygisk_enc.notivault.database.AppDatabase;
 import com.zygisk_enc.notivault.database.NotificationEntity;
 import com.zygisk_enc.notivault.database.AppRuleEntity;
 import com.zygisk_enc.notivault.util.AppLockManager;
+import com.zygisk_enc.notivault.util.AppRuleDecision;
 import com.zygisk_enc.notivault.util.PreferenceUtil;
 import com.zygisk_enc.notivault.util.EncryptionHelper;
 import com.zygisk_enc.notivault.util.MetadataHelper;
@@ -28,7 +29,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.regex.Pattern;
 
 public class NotiVaultService extends NotificationListenerService {
 
@@ -217,35 +217,10 @@ public class NotiVaultService extends NotificationListenerService {
             // Check App Rules before inserting (using original plain-text values)
             AppRuleEntity rule = db.appRuleDao().getRuleSync(entity.packageName);
             if (rule != null) {
-                if (rule.isRuleEnabled) {
-                    String content = (finalTitle + " " + finalText + " " + (finalBigText != null ? finalBigText : "")).trim();
-                    
-                    // Check block keywords (blacklist)
-                    if (rule.blockKeywords != null && !rule.blockKeywords.trim().isEmpty()) {
-                        String[] blockWords = rule.blockKeywords.split(",");
-                        for (String word : blockWords) {
-                            if (containsWord(content, word)) {
-                                return; // Skip recording
-                            }
-                        }
-                    }
-                    
-                    // Check allow keywords (whitelist)
-                    if (rule.allowKeywords != null && !rule.allowKeywords.trim().isEmpty()) {
-                        String[] allowWords = rule.allowKeywords.split(",");
-                        boolean matched = false;
-                        for (String word : allowWords) {
-                            if (containsWord(content, word)) {
-                                matched = true;
-                                break;
-                            }
-                        }
-                        if (!matched) {
-                            return; // None of the allow keywords matched, skip recording
-                        }
-                    }
-                } else if (rule.blockAll) {
-                    return; // Skip recording entirely
+                String content = (finalTitle + " " + finalText + " " + (finalBigText != null ? finalBigText : "")).trim();
+                if (AppRuleDecision.shouldSkip(rule.blockAll, rule.isRuleEnabled,
+                        rule.blockKeywords, rule.allowKeywords, content)) {
+                    return; // App switched off or content filtered by keywords
                 }
             }
 
@@ -546,20 +521,6 @@ public class NotiVaultService extends NotificationListenerService {
             e.printStackTrace();
         }
         return false;
-    }
-
-    private boolean containsWord(String content, String keyword) {
-        if (content == null || keyword == null) return false;
-        String cleanKeyword = keyword.trim();
-        if (cleanKeyword.isEmpty()) return false;
-        try {
-            // Match standalone whole word surrounded by start/end of string, whitespace, or punctuation
-            String regex = "(?i)(^|[\\s\\p{Punct}])" + Pattern.quote(cleanKeyword) + "([\\s\\p{Punct}]|$)";
-            Pattern pattern = Pattern.compile(regex, Pattern.UNICODE_CHARACTER_CLASS | Pattern.CASE_INSENSITIVE);
-            return pattern.matcher(content).find();
-        } catch (Exception e) {
-            return content.toLowerCase().contains(cleanKeyword.toLowerCase());
-        }
     }
 
     @Override
