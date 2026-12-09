@@ -51,11 +51,6 @@ public class NotiVaultService extends NotificationListenerService {
     private ExecutorService executor;
     private volatile boolean autoDeleteRunning = false;
 
-    // App-rule keywords repeat for every captured notification; cache compiled patterns.
-    private static final int MAX_CACHED_WORD_PATTERNS = 256;
-    private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> WORD_PATTERN_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
     @Override
     public void onCreate() {
         super.onCreate();
@@ -618,15 +613,8 @@ public class NotiVaultService extends NotificationListenerService {
         if (cleanKeyword.isEmpty()) return false;
         try {
             // Match standalone whole word surrounded by start/end of string, whitespace, or punctuation
-            Pattern pattern = WORD_PATTERN_CACHE.get(cleanKeyword);
-            if (pattern == null) {
-                String regex = "(?i)(^|[\\s\\p{Punct}])" + Pattern.quote(cleanKeyword) + "([\\s\\p{Punct}]|$)";
-                pattern = Pattern.compile(regex, Pattern.UNICODE_CHARACTER_CLASS | Pattern.CASE_INSENSITIVE);
-                if (WORD_PATTERN_CACHE.size() >= MAX_CACHED_WORD_PATTERNS) {
-                    WORD_PATTERN_CACHE.clear();
-                }
-                WORD_PATTERN_CACHE.putIfAbsent(cleanKeyword, pattern);
-            }
+            String regex = "(?i)(^|[\\s\\p{Punct}])" + Pattern.quote(cleanKeyword) + "([\\s\\p{Punct}]|$)";
+            Pattern pattern = Pattern.compile(regex, Pattern.UNICODE_CHARACTER_CLASS | Pattern.CASE_INSENSITIVE);
             return pattern.matcher(content).find();
         } catch (Exception e) {
             return content.toLowerCase().contains(cleanKeyword.toLowerCase());
