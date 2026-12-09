@@ -271,9 +271,15 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
             if (!bundle.notifications.isEmpty()) {
                 NotificationEntity latest = bundle.notifications.get(0);
-                String title = latest.title != null ? EncryptionHelper.decrypt(latest.title) : "";
-                String text = latest.text != null ? EncryptionHelper.decrypt(latest.text) : "";
-                String bigText = latest.bigText != null ? EncryptionHelper.decrypt(latest.bigText) : null;
+                String title = latest.decryptedTitle != null
+                        ? latest.decryptedTitle
+                        : (latest.title != null ? EncryptionHelper.decrypt(latest.title) : "");
+                String text = latest.decryptedText != null
+                        ? latest.decryptedText
+                        : (latest.text != null ? EncryptionHelper.decrypt(latest.text) : "");
+                String bigText = latest.decryptedBigText != null
+                        ? latest.decryptedBigText
+                        : (latest.bigText != null ? EncryptionHelper.decrypt(latest.bigText) : null);
                 String displayContent = bigText != null && !bigText.isEmpty() ? bigText : text;
 
                 tvPreviewTitle.setText(title != null && !title.isEmpty() ? title : (latest.appName != null ? latest.appName : ""));
