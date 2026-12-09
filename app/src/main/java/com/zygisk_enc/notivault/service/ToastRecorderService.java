@@ -67,7 +67,7 @@ public class ToastRecorderService extends AccessibilityService {
                     db.toastDao().insert(toast);
                 }
 
-                com.zygisk_enc.notivault.widget.WidgetHelper.updateAllWidgets(ToastRecorderService.this);
+                com.zygisk_enc.notivault.widget.WidgetHelper.requestWidgetUpdate(ToastRecorderService.this);
             } catch (Exception e) {
                 e.printStackTrace();
             }
