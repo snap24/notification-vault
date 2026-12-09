@@ -22,10 +22,11 @@ public class AppIconLoader {
     private final LruCache<String, Bitmap> iconCache;
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Context appContext;
     private final int iconSizePx;
 
     private AppIconLoader(Context context) {
-        Context appContext = context.getApplicationContext();
+        appContext = context.getApplicationContext();
         int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024); // in KB
         int cacheSize = Math.min(maxMemory / 16, 16 * 1024); // max 16MB or 1/16th RAM
 
@@ -94,6 +95,27 @@ public class AppIconLoader {
                         imageView.setImageBitmap(bitmap);
                     }
                 });
+            }
+        });
+    }
+
+    /**
+     * Renders an icon into the cache without binding it to a view, so the first rows of a
+     * freshly loaded feed already have their real icon when the adapter binds them.
+     */
+    public void prefetch(@Nullable String packageName, int userId) {
+        if (packageName == null || packageName.isEmpty()) {
+            return;
+        }
+        String cacheKey = (userId != 0) ? (packageName + "#" + userId) : packageName;
+        Bitmap cached = iconCache.get(cacheKey);
+        if (cached != null && !cached.isRecycled()) {
+            return;
+        }
+        executor.execute(() -> {
+            Bitmap bitmap = renderAppIcon(appContext, packageName, userId);
+            if (bitmap != null) {
+                iconCache.put(cacheKey, bitmap);
             }
         });
     }

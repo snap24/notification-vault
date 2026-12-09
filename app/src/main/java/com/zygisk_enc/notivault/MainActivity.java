@@ -163,14 +163,10 @@ public class MainActivity extends BaseActivity {
             }
         }
 
-        // Trigger auto-delete cleanup on startup
-        runAutoDeleteCleanup();
-
-        // Initialize dynamic launcher shortcuts
-        com.zygisk_enc.notivault.util.ShortcutHelper.updateDynamicShortcuts(this);
-
-        // Handle launcher shortcut action if any
-        handleShortcutIntent(getIntent());
+        // Launcher shortcuts rebuild four adaptive icon bitmaps; keep that off the main thread
+        // so it does not compete with the first frame. Labels refresh on every activity launch.
+        com.zygisk_enc.notivault.util.AppExecutor.execute(
+                () -> com.zygisk_enc.notivault.util.ShortcutHelper.updateDynamicShortcuts(getApplicationContext()));
     }
 
     @Override
@@ -575,23 +571,44 @@ public class MainActivity extends BaseActivity {
             }
         };
 
+        // Progress is only meaningful for slow operations. Reveal the ring after a short
+        // delay and never show it if the work already finished, otherwise every fast
+        // cache-hit refresh makes it blink for a couple of frames.
+        final long progressShowDelayMs = 180L;
+        final boolean[] progressWanted = {false};
+        final boolean[] progressShowScheduled = {false};
+        final Runnable showProgressRunnable = () -> {
+            progressShowScheduled[0] = false;
+            if (binding == null || !progressWanted[0]) return;
+            if (binding.cardToolbarDecryption.getVisibility() != android.view.View.VISIBLE) {
+                binding.cardToolbarDecryption.animate().cancel();
+                binding.cardToolbarDecryption.setAlpha(0f);
+                binding.cardToolbarDecryption.setVisibility(android.view.View.VISIBLE);
+                binding.cardToolbarDecryption.animate().alpha(1f).setDuration(120).start();
+            }
+        };
+
         notifViewModel.getOperationProgress().observe(this, op -> {
             boolean shouldShow = op != null && op.type != com.zygisk_enc.notivault.viewmodel.NotificationViewModel.OperationProgress.TYPE_NONE && op.progress >= 0;
+            progressWanted[0] = shouldShow;
             if (shouldShow) {
                 progressHandler.removeCallbacks(hideProgressRunnable);
-                if (binding.cardToolbarDecryption.getVisibility() != android.view.View.VISIBLE) {
-                    binding.cardToolbarDecryption.animate().cancel();
-                    binding.cardToolbarDecryption.setAlpha(0f);
-                    binding.cardToolbarDecryption.setVisibility(android.view.View.VISIBLE);
-                    binding.cardToolbarDecryption.animate().alpha(1f).setDuration(120).start();
-                }
                 int progress = Math.min(100, Math.max(0, op.progress));
                 binding.progressToolbarDecryption.setProgressCompat(progress, true);
                 if (progress >= 100) {
-                    progressHandler.removeCallbacks(hideProgressRunnable);
+                    // Done: cancel a pending reveal so the ring never flashes in at the end.
+                    progressShowScheduled[0] = false;
+                    progressHandler.removeCallbacks(showProgressRunnable);
                     progressHandler.postDelayed(hideProgressRunnable, 200);
+                } else if (binding.cardToolbarDecryption.getVisibility() != android.view.View.VISIBLE
+                        && !progressShowScheduled[0]) {
+                    progressShowScheduled[0] = true;
+                    progressHandler.postDelayed(showProgressRunnable, progressShowDelayMs);
                 }
             } else {
+                progressWanted[0] = false;
+                progressShowScheduled[0] = false;
+                progressHandler.removeCallbacks(showProgressRunnable);
                 progressHandler.removeCallbacks(hideProgressRunnable);
                 progressHandler.postDelayed(hideProgressRunnable, 80);
             }
