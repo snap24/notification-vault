@@ -147,6 +147,8 @@
 <string name="rule_title_format">Regra: %s</string>
 <string name="enable_custom_filter_title">Ativar regra de filtro personalizada</string>
 <string name="enable_custom_filter_desc">Aplicar filtros de palavras-chave e regex abaixo a este app.</string>
+<string name="disable_capture_title">Desativar a captura para este app</string>
+<string name="disable_capture_desc">Parar de registrar todas as notificações deste app. Os filtros de palavras-chave são ignorados enquanto esta opção estiver ativada.</string>
 <string name="dialog_app_action_title">Opções do aplicativo</string>
 <string name="dialog_app_action_history">Ver histórico de notificações</string>
 <string name="dialog_app_action_rules">Configurar regras de registro</string>

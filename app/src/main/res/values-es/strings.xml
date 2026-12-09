@@ -147,6 +147,8 @@
 <string name="rule_title_format">Regla: %s</string>
 <string name="enable_custom_filter_title">Activar regla de filtrado personalizada</string>
 <string name="enable_custom_filter_desc">Aplicar filtros de palabras clave y expresiones regulares a esta app.</string>
+<string name="disable_capture_title">Desactivar la captura para esta app</string>
+<string name="disable_capture_desc">Dejar de registrar todas las notificaciones de esta app. Los filtros de palabras clave se ignoran mientras esta opción esté activada.</string>
 <string name="dialog_app_action_title">Opciones de la app</string>
 <string name="dialog_app_action_history">Ver historial de notificaciones</string>
 <string name="dialog_app_action_rules">Configurar reglas de registro</string>

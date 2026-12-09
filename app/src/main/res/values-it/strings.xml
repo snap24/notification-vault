@@ -147,6 +147,8 @@
 <string name="rule_title_format">Regola: %s</string>
 <string name="enable_custom_filter_title">Attiva regola di filtraggio personalizzata</string>
 <string name="enable_custom_filter_desc">Applica i filtri di parole chiave e regex a questa app.</string>
+<string name="disable_capture_title">Disattiva la cattura per questa app</string>
+<string name="disable_capture_desc">Interrompi la registrazione di tutte le notifiche da questa app. I filtri per parole chiave vengono ignorati mentre questa opzione è attiva.</string>
 <string name="dialog_app_action_title">Opzioni app</string>
 <string name="dialog_app_action_history">Visualizza cronologia notifiche</string>
 <string name="dialog_app_action_rules">Configura regole di registrazione</string>

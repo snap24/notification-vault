@@ -147,6 +147,8 @@
 <string name="rule_title_format">Kural: %s</string>
 <string name="enable_custom_filter_title">Özel Filtre Kuralını Etkinleştir</string>
 <string name="enable_custom_filter_desc">Aşağıdaki anahtar kelime ve regex filtrelerini bu uygulamaya uygula.</string>
+<string name="disable_capture_title">Bu Uygulama için Yakalamayı Devre Dışı Bırak</string>
+<string name="disable_capture_desc">Bu uygulamadan gelen tüm bildirimleri kaydetmeyi durdur. Bu açıkken anahtar kelime filtreleri yok sayılır.</string>
 <string name="dialog_app_action_title">Uygulama Seçenekleri</string>
 <string name="dialog_app_action_history">Bildirim Geçmişini Görüntüle</string>
 <string name="dialog_app_action_rules">Kayıt Kurallarını Yapılandır</string>

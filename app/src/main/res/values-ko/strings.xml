@@ -147,6 +147,8 @@
 <string name="rule_title_format">규칙: %s</string>
 <string name="enable_custom_filter_title">사용자 지정 필터 규칙 활성화</string>
 <string name="enable_custom_filter_desc">이 앱에 아래 키워드 및 정규식 필터를 적용합니다.</string>
+<string name="disable_capture_title">이 앱의 캡처 비활성화</string>
+<string name="disable_capture_desc">이 앱의 모든 알림 기록을 중지합니다. 이 옵션이 켜져 있는 동안 키워드 필터는 무시됩니다.</string>
 <string name="dialog_app_action_title">앱 옵션</string>
 <string name="dialog_app_action_history">알림 기록 보기</string>
 <string name="dialog_app_action_rules">수집 규칙 구성</string>

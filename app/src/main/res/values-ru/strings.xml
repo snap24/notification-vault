@@ -147,6 +147,8 @@
 <string name="rule_title_format">Правило: %s</string>
 <string name="enable_custom_filter_title">Включить фильтрацию</string>
 <string name="enable_custom_filter_desc">Применять фильтры ключевых слов к этому приложению.</string>
+<string name="disable_capture_title">Отключить захват для этого приложения</string>
+<string name="disable_capture_desc">Прекратить запись всех уведомлений от этого приложения. Пока эта опция включена, фильтры по ключевым словам игнорируются.</string>
 <string name="dialog_app_action_title">Опции приложения</string>
 <string name="dialog_app_action_history">Посмотреть историю уведомлений</string>
 <string name="dialog_app_action_rules">Настроить правила записи</string>

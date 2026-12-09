@@ -147,6 +147,8 @@
 <string name="rule_title_format">Reguła: %s</string>
 <string name="enable_custom_filter_title">Włącz niestandardową regułę filtrowania</string>
 <string name="enable_custom_filter_desc">Zastosuj poniższe filtry słów kluczowych i regex dla tej aplikacji.</string>
+<string name="disable_capture_title">Wyłącz przechwytywanie dla tej aplikacji</string>
+<string name="disable_capture_desc">Przestań rejestrować wszystkie powiadomienia z tej aplikacji. Filtry słów kluczowych są ignorowane, gdy ta opcja jest włączona.</string>
 <string name="dialog_app_action_title">Opcje aplikacji</string>
 <string name="dialog_app_action_history">Pokaż historię powiadomień</string>
 <string name="dialog_app_action_rules">Konfiguruj reguły rejestrowania</string>
