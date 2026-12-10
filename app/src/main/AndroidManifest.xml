@@ -60,6 +60,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".BundlingRulesActivity"
+            android:exported="false"
+            android:label="@string/bundling_rules_title"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".EncryptionSettingsActivity"
             android:exported="false"
             android:label="@string/pref_encryption_page_title"

@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">24時間365日の安全なバックグラウンドキャプチャが有効</string>
     <string name="encryption_hardware_spec">(ハードウェア TEE / StrongBox)</string>
+    <string name="bundling_rules_title">通知のバンドル</string>
+    <string name="bundling_master_toggle_title">通知のバンドルを有効にする</string>
+    <string name="bundling_master_toggle_desc_on">同じアプリの同日連続通知（10件以上）を自動的にまとめます。</string>
+    <string name="bundling_master_toggle_desc_off">バンドルは一時停止中です。アプルールを変更せずすべての通知を個別に表示します。</string>
+    <string name="action_bundle_all">すべてまとめる</string>
+    <string name="action_debundle_all">すべて解除</string>
+    <string name="filter_unbundled_apps">未バンドル</string>
+    <string name="bundling_status_enabled">バンドル有効</string>
+    <string name="bundling_status_disabled">バンドル解除</string>
+    <string name="bundling_status_paused">ルール有効（全体オフ）</string>
+    <string name="bundling_dialog_bundle_all_title">すべてのアプリをまとめますか？</string>
+    <string name="bundling_dialog_bundle_all_message">すべてのアプリで通知バンドルを有効にし、既存ログをスキャンして対象をまとめます。</string>
+    <string name="bundling_dialog_debundle_all_title">すべてのアプリを解除しますか？</string>
+    <string name="bundling_dialog_debundle_all_message">すべてのアプリでバンドルを無効にし、保管庫内の既存グループをすべて解除します。後から個別アプリごとに再有効化できます。</string>
+    <string name="bundling_loading_apps">インストール済みアプリを読み込み中…</string>
+    <string name="pref_bundling_enabled_title">通知のバンドル</string>
+    <string name="pref_bundling_enabled_summary_on">有効 — 同日の10件以上の連続通知をグループ化</string>
+    <string name="pref_bundling_enabled_summary_off">無効 — すべての通知を個別に表示</string>
+    <string name="pref_bundling_rules_title">アプリのバンドル管理</string>
+    <string name="pref_bundling_rules_summary_all">すべてのアプリで有効 — タップしてカスタマイズ</string>
+    <string name="pref_bundling_rules_summary_excluded">%1$d 個の除外アプリを除きすべてバンドル</string>
+    <string name="pref_bundling_rules_summary_included">選択した %1$d 個のアプリでバンドル有効</string>
+    <string name="pref_bundling_rules_summary_none">すべてのアプリが解除中 — タップして選択</string>
+    <string name="toast_bundling_enabled">通知のバンドルを有効にしました</string>
+    <string name="toast_bundling_disabled">通知のバンドルを無効にしました</string>
+    <string name="toast_debundle_all_complete">すべての通知のバンドルを解除しました</string>
+    <string name="toast_app_bundled">%1$s のバンドルを有効にしました</string>
+    <string name="toast_app_bundled_rule_saved">%1$s のルールを保存しました（全体バンドルはオフ）</string>
+    <string name="toast_app_debundled">%1$s のバンドルを解除しました</string>
+    <string name="action_bundle_app">通知をまとめる</string>
+    <string name="action_debundle_app">通知のまとめを解除</string>
 </resources>

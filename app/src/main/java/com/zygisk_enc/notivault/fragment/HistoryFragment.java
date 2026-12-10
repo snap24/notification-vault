@@ -93,6 +93,7 @@ public class HistoryFragment extends Fragment {
     private boolean contentRendered = false;
     private boolean viewJustCreated = true;
     private List<NotificationEntity> lastRenderedRawList = null;
+    private long lastRenderedBundlingVersion = -1L;
 
     // Only reveal the "Unlocking Encrypted Vault" state if loading is actually slow,
     // so cached content never flashes a loading screen for one or two frames.
@@ -137,6 +138,7 @@ public class HistoryFragment extends Fragment {
         contentRendered = false;
         isLoadingPage = false;
         lastRenderedRawList = null;
+        lastRenderedBundlingVersion = -1L;
         return binding.getRoot();
     }
 
@@ -327,10 +329,12 @@ public class HistoryFragment extends Fragment {
         binding.getRoot().removeCallbacks(showLoadingRunnable);
         binding.layoutFeedLoading.setVisibility(View.GONE);
 
+        long currentBundlingVersion = PreferenceUtil.getBundlingConfigVersion(requireContext());
         if (cached.isEmpty()) {
             binding.recyclerView.setVisibility(View.GONE);
             binding.emptyState.setVisibility(View.VISIBLE);
             binding.emptyState.setAlpha(1f);
+            lastRenderedBundlingVersion = currentBundlingVersion;
             adapter.submitList(new ArrayList<>());
             return;
         }
@@ -340,6 +344,7 @@ public class HistoryFragment extends Fragment {
         binding.recyclerView.setAlpha(1f);
         adapter.submitList(buildListWithHeaders(requireContext(), cached));
         lastRenderedRawList = cached;
+        lastRenderedBundlingVersion = currentBundlingVersion;
         updateScrollingDateBadge(0);
     }
 
@@ -782,6 +787,8 @@ public class HistoryFragment extends Fragment {
                 binding.swipeRefresh.setRefreshing(false);
                 binding.getRoot().removeCallbacks(showLoadingRunnable);
             }
+            final Context ctx = getContext();
+            final long currentBundlingVersion = ctx != null ? PreferenceUtil.getBundlingConfigVersion(ctx) : -1L;
             if (notifications == null || notifications.isEmpty()) {
                 // An empty list that was produced before the current filter change is not a
                 // real "no notifications" result. Wait for the authoritative query instead of
@@ -793,6 +800,7 @@ public class HistoryFragment extends Fragment {
                 isLoadingPage = false;
                 contentRendered = true;
                 lastRenderedRawList = notifications;
+                lastRenderedBundlingVersion = currentBundlingVersion;
                 showRecyclerView(false);
                 adapter.submitList(new ArrayList<>());
                 return;
@@ -807,9 +815,10 @@ public class HistoryFragment extends Fragment {
             }
             // The activity-scoped ViewModel re-delivers the list when this fragment is
             // recreated, and Room re-runs the query on every filter change. If that produces
-            // a fresh instance with the same visible content, keep what is already on screen
-            // instead of triggering another diff pass a few frames later.
-            if (isSameNotificationList(notifications, lastRenderedRawList)) {
+            // a fresh instance with the same visible content and bundling config, keep what is
+            // already on screen instead of triggering another diff pass a few frames later.
+            if (currentBundlingVersion == lastRenderedBundlingVersion
+                    && isSameNotificationList(notifications, lastRenderedRawList)) {
                 lastRenderedRawList = notifications;
                 isLoadingPage = false;
                 contentRendered = true;
@@ -818,46 +827,8 @@ public class HistoryFragment extends Fragment {
             lastRenderedRawList = notifications;
             android.util.Log.d("NotiVault_Decryption", "HistoryFragment observer received notifications list size: " + (notifications != null ? notifications.size() : 0) + " at " + System.currentTimeMillis());
 
-            final boolean viewingMsg = isViewingMessage;
-            isViewingMessage = false;
-
-            androidx.recyclerview.widget.LinearLayoutManager layoutManager = 
-                    (androidx.recyclerview.widget.LinearLayoutManager) binding.recyclerView.getLayoutManager();
-            int firstVisiblePos = -1;
-            int topOffset = 0;
-            if (layoutManager != null) {
-                firstVisiblePos = layoutManager.findFirstVisibleItemPosition();
-                android.view.View firstVisibleView = layoutManager.findViewByPosition(firstVisiblePos);
-                if (firstVisibleView != null) {
-                    topOffset = firstVisibleView.getTop() - binding.recyclerView.getPaddingTop();
-                }
-            }
-
-            final int restorePos = firstVisiblePos;
-            final int restoreOffset = topOffset;
-            final Context ctx = getContext();
             if (ctx == null) return;
-
-            if (notifications.size() <= SYNC_BUILD_THRESHOLD) {
-                // Small feed: build and submit in this frame instead of paying for a
-                // background hop that is visible as a one or two frame delay.
-                List<NotificationAdapter.ListItem> items = buildListWithHeaders(ctx, notifications);
-                submitBuiltList(items, currentGen, viewingMsg, layoutManager, restorePos, restoreOffset);
-            } else {
-                AppExecutor.execute(() -> {
-                    if (currentGen != listBuildGeneration) {
-                        return;
-                    }
-                    List<NotificationAdapter.ListItem> items = buildListWithHeaders(ctx, notifications);
-                    if (currentGen != listBuildGeneration) {
-                        return;
-                    }
-                    if (getActivity() != null) {
-                        getActivity().runOnUiThread(() ->
-                                submitBuiltList(items, currentGen, viewingMsg, layoutManager, restorePos, restoreOffset));
-                    }
-                });
-            }
+            rebuildRenderedList(ctx, notifications, currentGen, currentBundlingVersion);
         });
 
         viewModel.getScrollToTopEvent().observe(getViewLifecycleOwner(), scroll -> {
@@ -1013,13 +984,64 @@ public class HistoryFragment extends Fragment {
      * Runs on the main thread (both the synchronous small-list path and the posted
      * background-build path land here).
      */
+    private void rebuildRenderedList(Context context,
+                                     List<NotificationEntity> notifications,
+                                     long currentGen,
+                                     long bundlingVersion) {
+        if (binding == null || context == null || notifications == null) return;
+
+        final boolean viewingMsg = isViewingMessage;
+        isViewingMessage = false;
+
+        androidx.recyclerview.widget.LinearLayoutManager layoutManager =
+                (androidx.recyclerview.widget.LinearLayoutManager) binding.recyclerView.getLayoutManager();
+        int firstVisiblePos = -1;
+        int topOffset = 0;
+        if (layoutManager != null) {
+            firstVisiblePos = layoutManager.findFirstVisibleItemPosition();
+            android.view.View firstVisibleView = layoutManager.findViewByPosition(firstVisiblePos);
+            if (firstVisibleView != null) {
+                topOffset = firstVisibleView.getTop() - binding.recyclerView.getPaddingTop();
+            }
+        }
+
+        final int restorePos = firstVisiblePos;
+        final int restoreOffset = topOffset;
+        final Context appCtx = context.getApplicationContext();
+
+        if (notifications.size() <= SYNC_BUILD_THRESHOLD) {
+            List<NotificationAdapter.ListItem> items = buildListWithHeaders(context, notifications);
+            submitBuiltList(items, currentGen, bundlingVersion, viewingMsg, layoutManager, restorePos, restoreOffset);
+        } else {
+            AppExecutor.execute(() -> {
+                if (currentGen != listBuildGeneration) {
+                    return;
+                }
+                List<NotificationAdapter.ListItem> items = buildListWithHeaders(appCtx, notifications);
+                if (currentGen != listBuildGeneration) {
+                    return;
+                }
+                if (getActivity() != null) {
+                    getActivity().runOnUiThread(() ->
+                            submitBuiltList(items, currentGen, bundlingVersion, viewingMsg, layoutManager, restorePos, restoreOffset));
+                }
+            });
+        }
+    }
+
+    /**
+     * Submits the computed display list if this build generation is still current, updates
+     * empty/content visibility, and triggers auto-pagination when the screen is not yet filled.
+     */
     private void submitBuiltList(List<NotificationAdapter.ListItem> items,
                                  long currentGen,
+                                 long bundlingVersion,
                                  boolean viewingMsg,
                                  androidx.recyclerview.widget.LinearLayoutManager layoutManager,
                                  int restorePos,
                                  int restoreOffset) {
         if (binding == null || currentGen != listBuildGeneration) return;
+        lastRenderedBundlingVersion = bundlingVersion;
         android.util.Log.d("NotiVault_Decryption", "HistoryFragment submitting list to adapter size: " + items.size() + " at " + System.currentTimeMillis());
         // Reveal the list only once it actually has items, so the first frame
         // never shows an empty (but visible) feed.
@@ -1088,6 +1110,15 @@ public class HistoryFragment extends Fragment {
         List<NotificationAdapter.ListItem> result = new ArrayList<>();
         if (notifications == null || notifications.isEmpty()) return result;
 
+        final boolean bundlingEnabled = PreferenceUtil.isBundlingEnabled(context);
+        final boolean defaultAll = bundlingEnabled && PreferenceUtil.isBundlingDefaultAll(context);
+        final java.util.Set<String> excludedPackages = (bundlingEnabled && defaultAll)
+                ? PreferenceUtil.getBundlingExcludedPackages(context)
+                : java.util.Collections.emptySet();
+        final java.util.Set<String> includedPackages = (bundlingEnabled && !defaultAll)
+                ? PreferenceUtil.getBundlingIncludedPackages(context)
+                : java.util.Collections.emptySet();
+
         int i = 0;
         int size = notifications.size();
 
@@ -1100,14 +1131,27 @@ public class HistoryFragment extends Fragment {
             while (i < size && DateUtils.getDateGroupKey(notifications.get(i).timestamp).equals(currentDateGroup)) {
                 NotificationEntity current = notifications.get(i);
 
-                if (current.bundleId != null && !current.bundleId.isEmpty()) {
+                boolean hasBundleId = (current.bundleId != null && !current.bundleId.isEmpty());
+                String pkg = current.packageName;
+                boolean pkgBundlingAllowed = bundlingEnabled && pkg != null && (defaultAll
+                        ? !excludedPackages.contains(pkg)
+                        : includedPackages.contains(pkg));
+
+                if (!pkgBundlingAllowed) {
+                    while (i < size &&
+                            DateUtils.getDateGroupKey(notifications.get(i).timestamp).equals(currentDateGroup) &&
+                            java.util.Objects.equals(pkg, notifications.get(i).packageName)) {
+                        result.add(new NotificationAdapter.ListItem(notifications.get(i)));
+                        i++;
+                    }
+                } else if (hasBundleId) {
                     String bundleId = current.bundleId;
-                    String pkg = current.packageName;
                     int streakStart = i;
 
                     while (i < size &&
                             DateUtils.getDateGroupKey(notifications.get(i).timestamp).equals(currentDateGroup) &&
-                            bundleId.equals(notifications.get(i).bundleId)) {
+                            bundleId.equals(notifications.get(i).bundleId) &&
+                            pkg.equals(notifications.get(i).packageName)) {
                         i++;
                     }
 
@@ -1115,14 +1159,13 @@ public class HistoryFragment extends Fragment {
                     String appName = bundleItems.get(0).appName;
                     result.add(new NotificationAdapter.ListItem(new NotificationAdapter.NotificationBundle(pkg, appName, bundleItems)));
                 } else {
-                    String pkg = current.packageName;
                     int streakStart = i;
 
                     // Scan consecutive unbundled items from the exact same package
                     while (i < size &&
                             DateUtils.getDateGroupKey(notifications.get(i).timestamp).equals(currentDateGroup) &&
                             (notifications.get(i).bundleId == null || notifications.get(i).bundleId.isEmpty()) &&
-                            pkg != null && pkg.equals(notifications.get(i).packageName)) {
+                            pkg.equals(notifications.get(i).packageName)) {
                         i++;
                     }
 
@@ -2001,7 +2044,14 @@ public class HistoryFragment extends Fragment {
             binding.swipeRefresh.setRefreshing(false);
         }
         if (adapter != null && getContext() != null) {
-            adapter.setShowReadUnreadStatus(PreferenceUtil.isShowReadUnreadEnabled(requireContext()));
+            Context ctx = requireContext();
+            adapter.setShowReadUnreadStatus(PreferenceUtil.isShowReadUnreadEnabled(ctx));
+            long currentBundlingVersion = PreferenceUtil.getBundlingConfigVersion(ctx);
+            if (currentBundlingVersion != lastRenderedBundlingVersion
+                    && lastRenderedRawList != null && !lastRenderedRawList.isEmpty()) {
+                final long gen = ++listBuildGeneration;
+                rebuildRenderedList(ctx, lastRenderedRawList, gen, currentBundlingVersion);
+            }
         }
     }
 

@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Sichere Hintergrundaufzeichnung rund um die Uhr aktiv</string>
     <string name="encryption_hardware_spec">(Hardware-TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Benachrichtigungsbündelung</string>
+    <string name="bundling_master_toggle_title">Benachrichtigungsbündelung aktivieren</string>
+    <string name="bundling_master_toggle_desc_on">Aufeinanderfolgende Benachrichtigungen (10+) derselben App am selben Tag werden automatisch gruppiert.</string>
+    <string name="bundling_master_toggle_desc_off">Die Bündelung ist pausiert. Alle Benachrichtigungen erscheinen einzeln, ohne App-Regeln zu ändern.</string>
+    <string name="action_bundle_all">Alle bündeln</string>
+    <string name="action_debundle_all">Alle entbündeln</string>
+    <string name="filter_unbundled_apps">Ungebündelt</string>
+    <string name="bundling_status_enabled">Gebündelt</string>
+    <string name="bundling_status_disabled">Ungebündelt</string>
+    <string name="bundling_status_paused">Regel aktiv (global aus)</string>
+    <string name="bundling_dialog_bundle_all_title">Alle Apps bündeln?</string>
+    <string name="bundling_dialog_bundle_all_message">Bündelung für alle Apps aktivieren und vorhandene Protokolle nach passenden Serien durchsuchen.</string>
+    <string name="bundling_dialog_debundle_all_title">Alle Apps entbündeln?</string>
+    <string name="bundling_dialog_debundle_all_message">Bündelung für alle Apps deaktivieren und alle bestehenden Bündel auflösen. Einzelne Apps können später wieder aktiviert werden.</string>
+    <string name="bundling_loading_apps">Installierte Apps werden geladen…</string>
+    <string name="pref_bundling_enabled_title">Benachrichtigungsbündelung</string>
+    <string name="pref_bundling_enabled_summary_on">Aktiviert — gruppiert 10+ aufeinanderfolgende Benachrichtigungen pro Tag</string>
+    <string name="pref_bundling_enabled_summary_off">Deaktiviert — zeigt alle Benachrichtigungen einzeln</string>
+    <string name="pref_bundling_rules_title">Apps bündeln &amp; entbündeln</string>
+    <string name="pref_bundling_rules_summary_all">Bündelung für alle Apps aktiv — zum Anpassen tippen</string>
+    <string name="pref_bundling_rules_summary_excluded">Alle Apps gebündelt außer %1$d ausgeschlossene</string>
+    <string name="pref_bundling_rules_summary_included">Bündelung aktiv für %1$d ausgewählte Apps</string>
+    <string name="pref_bundling_rules_summary_none">Alle Apps entbündelt — tippen zur Auswahl</string>
+    <string name="toast_bundling_enabled">Benachrichtigungsbündelung aktiviert</string>
+    <string name="toast_bundling_disabled">Benachrichtigungsbündelung deaktiviert</string>
+    <string name="toast_debundle_all_complete">Alle Benachrichtigungen entbündelt</string>
+    <string name="toast_app_bundled">Bündelung für %1$s aktiviert</string>
+    <string name="toast_app_bundled_rule_saved">Bündelungsregel für %1$s gespeichert (global aus)</string>
+    <string name="toast_app_debundled">Benachrichtigungen für %1$s entbündelt</string>
+    <string name="action_bundle_app">Benachrichtigungen bündeln</string>
+    <string name="action_debundle_app">Benachrichtigungen entbündeln</string>
 </resources>

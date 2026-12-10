@@ -280,6 +280,9 @@ public interface NotificationDao {
     @Query("UPDATE notifications SET bundleId = NULL WHERE bundleId IS NOT NULL")
     void clearAllBundleIds();
 
+    @Query("UPDATE notifications SET bundleId = NULL WHERE packageName = :packageName AND bundleId IS NOT NULL")
+    void clearBundleIdsForPackage(String packageName);
+
     @Query("SELECT * FROM notifications WHERE bundleId = :bundleId ORDER BY timestamp DESC, id DESC")
     List<NotificationEntity> getNotificationsByBundleIdSync(String bundleId);
 

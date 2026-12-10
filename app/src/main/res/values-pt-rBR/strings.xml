@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Captura segura em segundo plano ativa 24 horas por dia, 7 dias por semana</string>
     <string name="encryption_hardware_spec">(Hardware TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Agrupamento de notificações</string>
+    <string name="bundling_master_toggle_title">Ativar agrupamento de notificações</string>
+    <string name="bundling_master_toggle_desc_on">Notificações consecutivas (10+) do mesmo app no mesmo dia são agrupadas automaticamente.</string>
+    <string name="bundling_master_toggle_desc_off">O agrupamento está pausado. Todas as notificações aparecem individualmente sem alterar suas regras.</string>
+    <string name="action_bundle_all">Agrupar tudo</string>
+    <string name="action_debundle_all">Desagrupar tudo</string>
+    <string name="filter_unbundled_apps">Desagrupados</string>
+    <string name="bundling_status_enabled">Agrupado</string>
+    <string name="bundling_status_disabled">Desagrupado</string>
+    <string name="bundling_status_paused">Regra ativa (global desativado)</string>
+    <string name="bundling_dialog_bundle_all_title">Agrupar todos os apps?</string>
+    <string name="bundling_dialog_bundle_all_message">Ativar o agrupamento para todos os apps e verificar registros existentes.</string>
+    <string name="bundling_dialog_debundle_all_title">Desagrupar todos os apps?</string>
+    <string name="bundling_dialog_debundle_all_message">Desativar o agrupamento para todos os apps e desfazer todos os grupos existentes no cofre. Você poderá reativar para apps específicos depois.</string>
+    <string name="bundling_loading_apps">Carregando aplicativos instalados…</string>
+    <string name="pref_bundling_enabled_title">Agrupamento de notificações</string>
+    <string name="pref_bundling_enabled_summary_on">Ativado — agrupando 10+ notificações consecutivas no mesmo dia</string>
+    <string name="pref_bundling_enabled_summary_off">Desativado — exibindo todas as notificações individualmente</string>
+    <string name="pref_bundling_rules_title">Agrupar e desagrupar apps</string>
+    <string name="pref_bundling_rules_summary_all">Ativo para todos os apps — toque para personalizar</string>
+    <string name="pref_bundling_rules_summary_excluded">Todos agrupados, exceto %1$d excluídos</string>
+    <string name="pref_bundling_rules_summary_included">Ativo para %1$d apps selecionados</string>
+    <string name="pref_bundling_rules_summary_none">Todos os apps desagrupados — toque para escolher</string>
+    <string name="toast_bundling_enabled">Agrupamento de notificações ativado</string>
+    <string name="toast_bundling_disabled">Agrupamento de notificações desativado</string>
+    <string name="toast_debundle_all_complete">Todas as notificações foram desagrupadas</string>
+    <string name="toast_app_bundled">Agrupamento ativado para %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Regra salva para %1$s (agrupamento global desligado)</string>
+    <string name="toast_app_debundled">Notificações desagrupadas para %1$s</string>
+    <string name="action_bundle_app">Agrupar notificações</string>
+    <string name="action_debundle_app">Desagrupar notificações</string>
 </resources>

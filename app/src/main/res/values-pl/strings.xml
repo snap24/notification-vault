@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Bezpieczne przechwytywanie w tle aktywne 24/7</string>
     <string name="encryption_hardware_spec">(Sprzętowy TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Grupowanie powiadomień</string>
+    <string name="bundling_master_toggle_title">Włącz grupowanie powiadomień</string>
+    <string name="bundling_master_toggle_desc_on">Kolejne powiadomienia (10+) z tej samej aplikacji tego samego dnia są automatycznie grupowane.</string>
+    <string name="bundling_master_toggle_desc_off">Grupowanie jest wstrzymane. Wszystkie powiadomienia wyświetlają się osobno bez zmiany reguł aplikacji.</string>
+    <string name="action_bundle_all">Grupuj wszystko</string>
+    <string name="action_debundle_all">Rozgrupuj wszystko</string>
+    <string name="filter_unbundled_apps">Rozgrupowane</string>
+    <string name="bundling_status_enabled">Grupowane</string>
+    <string name="bundling_status_disabled">Rozgrupowane</string>
+    <string name="bundling_status_paused">Reguła aktywna (globalnie wył.)</string>
+    <string name="bundling_dialog_bundle_all_title">Grupować wszystkie aplikacje?</string>
+    <string name="bundling_dialog_bundle_all_message">Włącz grupowanie dla wszystkich aplikacji i przeskanuj istniejące wpisy.</string>
+    <string name="bundling_dialog_debundle_all_title">Rozgrupować wszystkie aplikacje?</string>
+    <string name="bundling_dialog_debundle_all_message">Wyłącz grupowanie dla wszystkich aplikacji i rozdziel wszystkie istniejące grupy w skarbcu. Możesz ponownie włączyć je dla wybranych aplikacji później.</string>
+    <string name="bundling_loading_apps">Wczytywanie zainstalowanych aplikacji…</string>
+    <string name="pref_bundling_enabled_title">Grupowanie powiadomień</string>
+    <string name="pref_bundling_enabled_summary_on">Włączone — grupuje 10+ kolejnych powiadomień z tego samego dnia</string>
+    <string name="pref_bundling_enabled_summary_off">Wyłączone — pokazuje wszystkie powiadomienia pojedynczo</string>
+    <string name="pref_bundling_rules_title">Grupuj i rozgrupuj aplikacje</string>
+    <string name="pref_bundling_rules_summary_all">Aktywne dla wszystkich aplikacji — dotknij, aby dostosować</string>
+    <string name="pref_bundling_rules_summary_excluded">Wszystkie grupowane oprócz %1$d wykluczonych</string>
+    <string name="pref_bundling_rules_summary_included">Aktywne dla %1$d wybranych aplikacji</string>
+    <string name="pref_bundling_rules_summary_none">Wszystkie rozgrupowane — dotknij, aby wybrać</string>
+    <string name="toast_bundling_enabled">Włączono grupowanie powiadomień</string>
+    <string name="toast_bundling_disabled">Wyłączono grupowanie powiadomień</string>
+    <string name="toast_debundle_all_complete">Rozgrupowano wszystkie powiadomienia</string>
+    <string name="toast_app_bundled">Włączono grupowanie dla %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Zapisano regułę dla %1$s (grupowanie globalne wył.)</string>
+    <string name="toast_app_debundled">Rozgrupowano powiadomienia dla %1$s</string>
+    <string name="action_bundle_app">Grupuj powiadomienia</string>
+    <string name="action_debundle_app">Rozgrupuj powiadomienia</string>
 </resources>

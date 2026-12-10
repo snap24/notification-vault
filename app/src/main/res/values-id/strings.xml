@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Perekaman Latar Belakang Aman 24/7 Aktif</string>
     <string name="encryption_hardware_spec">(Perangkat Keras TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Pengelompokan Notifikasi</string>
+    <string name="bundling_master_toggle_title">Aktifkan Pengelompokan Notifikasi</string>
+    <string name="bundling_master_toggle_desc_on">Notifikasi berurutan (10+) dari aplikasi yang sama di hari yang sama dikelompokkan otomatis.</string>
+    <string name="bundling_master_toggle_desc_off">Pengelompokan dijeda. Semua notifikasi tampil satu per satu tanpa mengubah aturan aplikasi.</string>
+    <string name="action_bundle_all">Kelompokkan Semua</string>
+    <string name="action_debundle_all">Pisahkan Semua</string>
+    <string name="filter_unbundled_apps">Tidak Dikelompokkan</string>
+    <string name="bundling_status_enabled">Dikelompokkan</string>
+    <string name="bundling_status_disabled">Tidak dikelompokkan</string>
+    <string name="bundling_status_paused">Aturan aktif (global nonaktif)</string>
+    <string name="bundling_dialog_bundle_all_title">Kelompokkan Semua Aplikasi?</string>
+    <string name="bundling_dialog_bundle_all_message">Aktifkan pengelompokan notifikasi untuk semua aplikasi dan pindai log yang ada.</string>
+    <string name="bundling_dialog_debundle_all_title">Pisahkan Semua Aplikasi?</string>
+    <string name="bundling_dialog_debundle_all_message">Nonaktifkan pengelompokan untuk semua aplikasi dan uraikan semua bundel yang ada di brankas. Anda dapat mengaktifkannya lagi per aplikasi nanti.</string>
+    <string name="bundling_loading_apps">Memuat aplikasi terpasang…</string>
+    <string name="pref_bundling_enabled_title">Pengelompokan Notifikasi</string>
+    <string name="pref_bundling_enabled_summary_on">Aktif — mengelompokkan 10+ notifikasi berurutan di hari yang sama</string>
+    <string name="pref_bundling_enabled_summary_off">Nonaktif — menampilkan semua notifikasi satu per satu</string>
+    <string name="pref_bundling_rules_title">Kelompokkan &amp; Pisahkan Aplikasi</string>
+    <string name="pref_bundling_rules_summary_all">Aktif untuk semua aplikasi — ketuk untuk atur</string>
+    <string name="pref_bundling_rules_summary_excluded">Semua dikelompokkan kecuali %1$d dikecualikan</string>
+    <string name="pref_bundling_rules_summary_included">Aktif untuk %1$d aplikasi terpilih</string>
+    <string name="pref_bundling_rules_summary_none">Semua aplikasi dipisahkan — ketuk untuk memilih</string>
+    <string name="toast_bundling_enabled">Pengelompokan notifikasi diaktifkan</string>
+    <string name="toast_bundling_disabled">Pengelompokan notifikasi dinonaktifkan</string>
+    <string name="toast_debundle_all_complete">Semua notifikasi berhasil dipisahkan</string>
+    <string name="toast_app_bundled">Pengelompokan diaktifkan untuk %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Aturan disimpan untuk %1$s (pengelompokan global nonaktif)</string>
+    <string name="toast_app_debundled">Notifikasi untuk %1$s dipisahkan</string>
+    <string name="action_bundle_app">Kelompokkan Notifikasi</string>
+    <string name="action_debundle_app">Pisahkan Notifikasi</string>
 </resources>

@@ -327,26 +327,48 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             });
         }
 
-        // Bundle missed logs click
-        Preference bundleMissedLogsPref = findPreference("bundle_missed_logs");
-        if (bundleMissedLogsPref != null) {
-            bundleMissedLogsPref.setOnPreferenceClickListener(pref -> {
-                Toast.makeText(requireContext(), R.string.toast_bundling_started, Toast.LENGTH_SHORT).show();
-                com.zygisk_enc.notivault.util.BundleManager.triggerManualBundling(requireContext(), new com.zygisk_enc.notivault.util.BundleManager.BundlingCallback() {
-                    @Override public void onProgress(int progress) {}
-                    @Override
-                    public void onComplete() {
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
-                                Toast.makeText(requireContext(), R.string.toast_bundling_complete, Toast.LENGTH_SHORT).show();
-                            });
-                        }
-                    }
-                    @Override public void onError(Exception e) {}
-                });
+        // Global notification bundling toggle & per-app manager
+        SwitchPreferenceCompat bundlingEnabledPref = findPreference("bundling_enabled");
+        if (bundlingEnabledPref != null) {
+            bundlingEnabledPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                boolean enabled = (boolean) newValue;
+                bundlingEnabledPref.setSummary(enabled
+                        ? R.string.pref_bundling_enabled_summary_on
+                        : R.string.pref_bundling_enabled_summary_off);
+                if (enabled) {
+                    Toast.makeText(requireContext(), R.string.toast_bundling_started, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(requireContext(), R.string.toast_bundling_disabled, Toast.LENGTH_SHORT).show();
+                }
+                com.zygisk_enc.notivault.util.BundleManager.setGlobalBundlingEnabled(
+                        requireContext(),
+                        enabled,
+                        new com.zygisk_enc.notivault.util.BundleManager.BundlingCallback() {
+                            @Override public void onProgress(int progress) {}
+                            @Override
+                            public void onComplete() {
+                                if (enabled && getActivity() != null && isAdded()) {
+                                    getActivity().runOnUiThread(() -> {
+                                        if (getContext() != null) {
+                                            Toast.makeText(getContext(), R.string.toast_bundling_complete, Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
+                                }
+                            }
+                            @Override public void onError(Exception e) {}
+                        });
                 return true;
             });
         }
+
+        Preference bundlingRulesPref = findPreference("bundling_rules");
+        if (bundlingRulesPref != null) {
+            bundlingRulesPref.setOnPreferenceClickListener(pref -> {
+                startActivity(new Intent(requireContext(), com.zygisk_enc.notivault.BundlingRulesActivity.class));
+                return true;
+            });
+        }
+        updateBundlingSummaries();
 
         // Favorites click listener
         Preference favoritesPref = findPreference("favorites_list");
@@ -546,6 +568,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         if (autoDeleteHistoryPref != null) {
             updateAutoDeleteSummary(autoDeleteHistoryPref);
         }
+        updateBundlingSummaries();
     }
 
     @Override
@@ -577,6 +600,42 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         } else if ("qs_tile_enabled".equals(key)) {
             boolean tileEnabled = sharedPreferences.getBoolean("qs_tile_enabled", false);
             PreferenceUtil.setTileServiceEnabled(requireContext(), tileEnabled);
+        } else if ("bundling_enabled".equals(key) || "bundling_default_all".equals(key)
+                || "bundling_excluded_packages".equals(key) || "bundling_included_packages".equals(key)) {
+            updateBundlingSummaries();
+        }
+    }
+
+    private void updateBundlingSummaries() {
+        if (getContext() == null) return;
+        boolean globalEnabled = PreferenceUtil.isBundlingEnabled(requireContext());
+
+        Preference bundlingSwitchPref = findPreference("bundling_enabled");
+        if (bundlingSwitchPref instanceof SwitchPreferenceCompat) {
+            ((SwitchPreferenceCompat) bundlingSwitchPref).setChecked(globalEnabled);
+            bundlingSwitchPref.setSummary(globalEnabled
+                    ? R.string.pref_bundling_enabled_summary_on
+                    : R.string.pref_bundling_enabled_summary_off);
+        }
+
+        Preference bundlingRulesPref = findPreference("bundling_rules");
+        if (bundlingRulesPref != null) {
+            boolean defaultAll = PreferenceUtil.isBundlingDefaultAll(requireContext());
+            if (defaultAll) {
+                int excludedCount = PreferenceUtil.getBundlingExcludedPackages(requireContext()).size();
+                if (excludedCount > 0) {
+                    bundlingRulesPref.setSummary(getString(R.string.pref_bundling_rules_summary_excluded, excludedCount));
+                } else {
+                    bundlingRulesPref.setSummary(R.string.pref_bundling_rules_summary_all);
+                }
+            } else {
+                int includedCount = PreferenceUtil.getBundlingIncludedPackages(requireContext()).size();
+                if (includedCount > 0) {
+                    bundlingRulesPref.setSummary(getString(R.string.pref_bundling_rules_summary_included, includedCount));
+                } else {
+                    bundlingRulesPref.setSummary(R.string.pref_bundling_rules_summary_none);
+                }
+            }
         }
     }
 

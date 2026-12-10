@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Безопасный круглосуточный фоновый захват активен</string>
     <string name="encryption_hardware_spec">(Аппаратный TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Группировка уведомлений</string>
+    <string name="bundling_master_toggle_title">Включить группировку уведомлений</string>
+    <string name="bundling_master_toggle_desc_on">Последовательные уведомления (10+) от одного приложения за один день группируются автоматически.</string>
+    <string name="bundling_master_toggle_desc_off">Группировка приостановлена. Все уведомления отображаются по отдельности без сброса правил.</string>
+    <string name="action_bundle_all">Сгруппировать все</string>
+    <string name="action_debundle_all">Разгруппировать все</string>
+    <string name="filter_unbundled_apps">Без группировки</string>
+    <string name="bundling_status_enabled">Сгруппировано</string>
+    <string name="bundling_status_disabled">Без группировки</string>
+    <string name="bundling_status_paused">Правило вкл. (глобально выкл.)</string>
+    <string name="bundling_dialog_bundle_all_title">Сгруппировать все приложения?</string>
+    <string name="bundling_dialog_bundle_all_message">Включить группировку для всех приложений и просканировать существующие записи.</string>
+    <string name="bundling_dialog_debundle_all_title">Разгруппировать все приложения?</string>
+    <string name="bundling_dialog_debundle_all_message">Отключить группировку для всех приложений и расформировать все существующие группы в хранилище. Вы сможете включить её для нужных приложений позже.</string>
+    <string name="bundling_loading_apps">Загрузка установленных приложений…</string>
+    <string name="pref_bundling_enabled_title">Группировка уведомлений</string>
+    <string name="pref_bundling_enabled_summary_on">Включено — группировка 10+ последовательных уведомлений за день</string>
+    <string name="pref_bundling_enabled_summary_off">Отключено — показ всех уведомлений по отдельности</string>
+    <string name="pref_bundling_rules_title">Группировка и разгруппировка приложений</string>
+    <string name="pref_bundling_rules_summary_all">Активно для всех приложений — нажмите для настройки</string>
+    <string name="pref_bundling_rules_summary_excluded">Группируются все, кроме %1$d исключённых</string>
+    <string name="pref_bundling_rules_summary_included">Активно для %1$d выбранных приложений</string>
+    <string name="pref_bundling_rules_summary_none">Все разгруппированы — нажмите для выбора</string>
+    <string name="toast_bundling_enabled">Группировка уведомлений включена</string>
+    <string name="toast_bundling_disabled">Группировка уведомлений отключена</string>
+    <string name="toast_debundle_all_complete">Все уведомления разгруппированы</string>
+    <string name="toast_app_bundled">Группировка включена для %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Правило сохранено для %1$s (общая группировка выкл.)</string>
+    <string name="toast_app_debundled">Уведомления %1$s разгруппированы</string>
+    <string name="action_bundle_app">Сгруппировать уведомления</string>
+    <string name="action_debundle_app">Разгруппировать уведомления</string>
 </resources>

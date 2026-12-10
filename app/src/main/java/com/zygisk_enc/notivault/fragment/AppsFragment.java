@@ -1,5 +1,6 @@
 package com.zygisk_enc.notivault.fragment;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -24,6 +25,7 @@ import com.zygisk_enc.notivault.adapter.AppFilterAdapter;
 import com.zygisk_enc.notivault.database.AppSummary;
 import com.zygisk_enc.notivault.databinding.FragmentAppsBinding;
 import com.zygisk_enc.notivault.util.AutoDeleteDialogHelper;
+import com.zygisk_enc.notivault.util.BundleManager;
 import com.zygisk_enc.notivault.util.PreferenceUtil;
 import com.zygisk_enc.notivault.viewmodel.NotificationViewModel;
 import java.util.ArrayList;
@@ -217,10 +219,13 @@ public class AppsFragment extends Fragment {
 
     private void showAppActionsDialog(AppSummary summary) {
         String appName = summary.appName != null ? summary.appName : summary.packageName;
+        boolean ruleAllowed = PreferenceUtil.isAppBundlingAllowedByRule(requireContext(), summary.packageName);
+        String bundleActionLabel = getString(ruleAllowed ? R.string.action_debundle_app : R.string.action_bundle_app);
         String[] options = new String[]{
                 getString(R.string.action_view_all_notifications),
                 getString(R.string.action_configure_rules),
                 getString(R.string.action_set_auto_delete),
+                bundleActionLabel,
                 getString(R.string.action_clear_app_logs)
         };
 
@@ -244,11 +249,30 @@ public class AppsFragment extends Fragment {
                             showAppAutoDeletePicker(summary);
                             break;
                         case 3:
+                            toggleAppBundling(summary, appName, ruleAllowed);
+                            break;
+                        case 4:
                             confirmClearAppLogs(summary);
                             break;
                     }
                 })
                 .setNegativeButton(R.string.cancel, null));
+    }
+
+    private void toggleAppBundling(AppSummary summary, String appName, boolean currentlyAllowed) {
+        Context appCtx = requireContext().getApplicationContext();
+        if (currentlyAllowed) {
+            BundleManager.debundlePackage(appCtx, summary.packageName, null);
+            Toast.makeText(requireContext(), getString(R.string.toast_app_debundled, appName), Toast.LENGTH_SHORT).show();
+        } else {
+            boolean globalEnabled = PreferenceUtil.isBundlingEnabled(requireContext());
+            BundleManager.bundlePackage(appCtx, summary.packageName, null);
+            Toast.makeText(
+                    requireContext(),
+                    getString(globalEnabled ? R.string.toast_app_bundled : R.string.toast_app_bundled_rule_saved, appName),
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     private void showAppAutoDeletePicker(AppSummary summary) {

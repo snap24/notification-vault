@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">7/24 Güvenli Arka Plan Yakalama Aktif</string>
     <string name="encryption_hardware_spec">(Donanım TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Bildirim Gruplama</string>
+    <string name="bundling_master_toggle_title">Bildirim Gruplamayı Etkinleştir</string>
+    <string name="bundling_master_toggle_desc_on">Aynı uygulamadan aynı gün içinde gelen ardışık bildirimler (10+) otomatik olarak gruplanır.</string>
+    <string name="bundling_master_toggle_desc_off">Gruplama duraklatıldı. Uygulama kurallarınız değişmeden tüm bildirimler tek tek gösterilir.</string>
+    <string name="action_bundle_all">Tümünü Grupla</string>
+    <string name="action_debundle_all">Tümünü Çöz</string>
+    <string name="filter_unbundled_apps">Grupsuz</string>
+    <string name="bundling_status_enabled">Gruplanıyor</string>
+    <string name="bundling_status_disabled">Grupsuz</string>
+    <string name="bundling_status_paused">Kural açık (genel kapalı)</string>
+    <string name="bundling_dialog_bundle_all_title">Tüm Uygulamalar Gruplansın mı?</string>
+    <string name="bundling_dialog_bundle_all_message">Tüm uygulamalar için bildirim gruplamayı etkinleştir ve mevcut günlükleri tara.</string>
+    <string name="bundling_dialog_debundle_all_title">Tüm Uygulamaların Grubu Çözülsün mü?</string>
+    <string name="bundling_dialog_debundle_all_message">Tüm uygulamalar için gruplamayı devre dışı bırak ve kasadaki mevcut tüm grupları çöz. Daha sonra belirli uygulamalar için yeniden etkinleştirebilirsiniz.</string>
+    <string name="bundling_loading_apps">Yüklü uygulamalar yükleniyor…</string>
+    <string name="pref_bundling_enabled_title">Bildirim Gruplama</string>
+    <string name="pref_bundling_enabled_summary_on">Etkin — aynı gün içindeki 10+ ardışık bildirimi gruplar</string>
+    <string name="pref_bundling_enabled_summary_off">Devre dışı — tüm bildirimleri tek tek gösterir</string>
+    <string name="pref_bundling_rules_title">Uygulamaları Grupla ve Çöz</string>
+    <string name="pref_bundling_rules_summary_all">Tüm uygulamalar için etkin — özelleştirmek için dokunun</string>
+    <string name="pref_bundling_rules_summary_excluded">%1$d hariç tüm uygulamalar gruplanıyor</string>
+    <string name="pref_bundling_rules_summary_included">Seçili %1$d uygulama için etkin</string>
+    <string name="pref_bundling_rules_summary_none">Tüm uygulamalar grupsuz — seçmek için dokunun</string>
+    <string name="toast_bundling_enabled">Bildirim gruplama etkinleştirildi</string>
+    <string name="toast_bundling_disabled">Bildirim gruplama devre dışı bırakıldı</string>
+    <string name="toast_debundle_all_complete">Tüm bildirimlerin grubu çözüldü</string>
+    <string name="toast_app_bundled">%1$s için gruplama etkinleştirildi</string>
+    <string name="toast_app_bundled_rule_saved">%1$s için kural kaydedildi (genel gruplama kapalı)</string>
+    <string name="toast_app_debundled">%1$s bildirimlerinin grubu çözüldü</string>
+    <string name="action_bundle_app">Bildirimleri Grupla</string>
+    <string name="action_debundle_app">Bildirim Grubunu Çöz</string>
 </resources>

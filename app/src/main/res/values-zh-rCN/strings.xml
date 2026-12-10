@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">24/7 全天候安全后台捕获处于活动状态</string>
     <string name="encryption_hardware_spec">(硬件 TEE / StrongBox)</string>
+    <string name="bundling_rules_title">通知分组</string>
+    <string name="bundling_master_toggle_title">启用通知分组</string>
+    <string name="bundling_master_toggle_desc_on">同一应用同一天的连续通知（10 条以上）将自动分组折叠。</string>
+    <string name="bundling_master_toggle_desc_off">分组已暂停。所有通知将单独显示，且不会更改您的应用规则。</string>
+    <string name="action_bundle_all">全部分组</string>
+    <string name="action_debundle_all">全部取消分组</string>
+    <string name="filter_unbundled_apps">未分组</string>
+    <string name="bundling_status_enabled">已分组</string>
+    <string name="bundling_status_disabled">未分组</string>
+    <string name="bundling_status_paused">规则已启用（全局关闭）</string>
+    <string name="bundling_dialog_bundle_all_title">分组全部应用？</string>
+    <string name="bundling_dialog_bundle_all_message">为全部应用启用通知分组并扫描现有日志进行折叠。</string>
+    <string name="bundling_dialog_debundle_all_title">取消全部应用分组？</string>
+    <string name="bundling_dialog_debundle_all_message">为全部应用关闭分组并拆分保险库中所有现有分组。您稍后仍可单独为特定应用重新开启。</string>
+    <string name="bundling_loading_apps">正在加载已安装的应用…</string>
+    <string name="pref_bundling_enabled_title">通知分组</string>
+    <string name="pref_bundling_enabled_summary_on">已启用 — 自动分组同一天连续 10 条以上的通知</string>
+    <string name="pref_bundling_enabled_summary_off">已禁用 — 所有通知均单独显示</string>
+    <string name="pref_bundling_rules_title">应用分组与取消分组</string>
+    <string name="pref_bundling_rules_summary_all">已对全部应用生效 — 点击自定义</string>
+    <string name="pref_bundling_rules_summary_excluded">已对除 %1$d 个排除应用外的全部应用生效</string>
+    <string name="pref_bundling_rules_summary_included">已对所选 %1$d 个应用启用分组</string>
+    <string name="pref_bundling_rules_summary_none">全部应用已取消分组 — 点击选择应用</string>
+    <string name="toast_bundling_enabled">已启用通知分组</string>
+    <string name="toast_bundling_disabled">已禁用通知分组</string>
+    <string name="toast_debundle_all_complete">已取消所有通知分组</string>
+    <string name="toast_app_bundled">已为 %1$s 启用分组</string>
+    <string name="toast_app_bundled_rule_saved">已保存 %1$s 的分组规则（全局分组已关闭）</string>
+    <string name="toast_app_debundled">已取消 %1$s 的通知分组</string>
+    <string name="action_bundle_app">分组通知</string>
+    <string name="action_debundle_app">取消分组通知</string>
 </resources>

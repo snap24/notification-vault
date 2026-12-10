@@ -16,6 +16,13 @@ public class PreferenceUtil {
     private static final String KEY_LAST_AUTO_DELETE = "last_auto_delete_time";
     public static final String KEY_ACTIVE_PROFILE_MODE = "active_profile_mode"; // 0 = Personal, 1 = Work
     public static final String KEY_CAPTURE_EXTENDED_METADATA = "capture_extended_metadata";
+    public static final String KEY_BUNDLING_ENABLED = "bundling_enabled";
+    private static final String KEY_BUNDLING_DEFAULT_ALL = "bundling_default_all";
+    private static final String KEY_BUNDLING_EXCLUDED_PACKAGES = "bundling_excluded_packages";
+    private static final String KEY_BUNDLING_INCLUDED_PACKAGES = "bundling_included_packages";
+    private static final String KEY_BUNDLING_CONFIG_VERSION = "bundling_config_version";
+    private static final Object BUNDLING_PREF_LOCK = new Object();
+
     // Encryption toggle key
     private static final String KEY_ENCRYPTION_ENABLED = "encryption_enabled";
 
@@ -293,5 +300,177 @@ public class PreferenceUtil {
                 context.startActivity(fallback);
             } catch (Exception ignored) {}
         }
+    }
+
+    // ── Notification Bundling Preferences ─────────────────────────────────────
+
+    public static boolean isBundlingEnabled(Context context) {
+        if (context == null) return true;
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(KEY_BUNDLING_ENABLED, true);
+    }
+
+    public static void setBundlingEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        synchronized (BUNDLING_PREF_LOCK) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            long nextVersion = prefs.getLong(KEY_BUNDLING_CONFIG_VERSION, 0L) + 1L;
+            prefs.edit()
+                    .putBoolean(KEY_BUNDLING_ENABLED, enabled)
+                    .putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion)
+                    .apply();
+        }
+    }
+
+    public static boolean isBundlingDefaultAll(Context context) {
+        if (context == null) return true;
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(KEY_BUNDLING_DEFAULT_ALL, true);
+    }
+
+    public static java.util.Set<String> getBundlingExcludedPackages(Context context) {
+        synchronized (BUNDLING_PREF_LOCK) {
+            return readPackageSet(context, KEY_BUNDLING_EXCLUDED_PACKAGES);
+        }
+    }
+
+    public static java.util.Set<String> getBundlingIncludedPackages(Context context) {
+        synchronized (BUNDLING_PREF_LOCK) {
+            return readPackageSet(context, KEY_BUNDLING_INCLUDED_PACKAGES);
+        }
+    }
+
+    /**
+     * Returns true when bundling is active globally and allowed for the given package.
+     */
+    public static boolean isBundlingEnabledForApp(Context context, String packageName) {
+        if (context == null || packageName == null || packageName.isEmpty()) return false;
+        synchronized (BUNDLING_PREF_LOCK) {
+            if (!isBundlingEnabled(context)) return false;
+            if (isBundlingDefaultAll(context)) {
+                return !readPackageSet(context, KEY_BUNDLING_EXCLUDED_PACKAGES).contains(packageName);
+            }
+            return readPackageSet(context, KEY_BUNDLING_INCLUDED_PACKAGES).contains(packageName);
+        }
+    }
+
+    /**
+     * Returns the per-app bundling rule independent of the global master switch,
+     * for displaying per-app toggle states in UI.
+     */
+    public static boolean isAppBundlingAllowedByRule(Context context, String packageName) {
+        if (context == null || packageName == null || packageName.isEmpty()) return false;
+        synchronized (BUNDLING_PREF_LOCK) {
+            if (isBundlingDefaultAll(context)) {
+                return !readPackageSet(context, KEY_BUNDLING_EXCLUDED_PACKAGES).contains(packageName);
+            }
+            return readPackageSet(context, KEY_BUNDLING_INCLUDED_PACKAGES).contains(packageName);
+        }
+    }
+
+    public static void setAppBundlingEnabled(Context context, String packageName, boolean enabled) {
+        if (context == null || packageName == null || packageName.isEmpty()) return;
+        synchronized (BUNDLING_PREF_LOCK) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            boolean defaultAll = prefs.getBoolean(KEY_BUNDLING_DEFAULT_ALL, true);
+            long nextVersion = prefs.getLong(KEY_BUNDLING_CONFIG_VERSION, 0L) + 1L;
+            if (defaultAll) {
+                java.util.Set<String> excluded = readPackageSet(context, KEY_BUNDLING_EXCLUDED_PACKAGES);
+                if (enabled) {
+                    excluded.remove(packageName);
+                } else {
+                    excluded.add(packageName);
+                }
+                prefs.edit()
+                        .putString(KEY_BUNDLING_EXCLUDED_PACKAGES, serializePackageSet(excluded))
+                        .putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion)
+                        .apply();
+            } else {
+                java.util.Set<String> included = readPackageSet(context, KEY_BUNDLING_INCLUDED_PACKAGES);
+                if (enabled) {
+                    included.add(packageName);
+                } else {
+                    included.remove(packageName);
+                }
+                prefs.edit()
+                        .putString(KEY_BUNDLING_INCLUDED_PACKAGES, serializePackageSet(included))
+                        .putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion)
+                        .apply();
+            }
+        }
+    }
+
+    public static void resetAllBundlingEnabled(Context context) {
+        if (context == null) return;
+        synchronized (BUNDLING_PREF_LOCK) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            long nextVersion = prefs.getLong(KEY_BUNDLING_CONFIG_VERSION, 0L) + 1L;
+            prefs.edit()
+                    .putBoolean(KEY_BUNDLING_ENABLED, true)
+                    .putBoolean(KEY_BUNDLING_DEFAULT_ALL, true)
+                    .putString(KEY_BUNDLING_EXCLUDED_PACKAGES, "[]")
+                    .putString(KEY_BUNDLING_INCLUDED_PACKAGES, "[]")
+                    .putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion)
+                    .apply();
+        }
+    }
+
+    public static void setAllBundlingDisabledPerApp(Context context) {
+        if (context == null) return;
+        synchronized (BUNDLING_PREF_LOCK) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            long nextVersion = prefs.getLong(KEY_BUNDLING_CONFIG_VERSION, 0L) + 1L;
+            prefs.edit()
+                    .putBoolean(KEY_BUNDLING_DEFAULT_ALL, false)
+                    .putString(KEY_BUNDLING_EXCLUDED_PACKAGES, "[]")
+                    .putString(KEY_BUNDLING_INCLUDED_PACKAGES, "[]")
+                    .putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion)
+                    .apply();
+        }
+    }
+
+    public static long getBundlingConfigVersion(Context context) {
+        if (context == null) return 0L;
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getLong(KEY_BUNDLING_CONFIG_VERSION, 0L);
+    }
+
+    public static void bumpBundlingConfigVersion(Context context) {
+        if (context == null) return;
+        synchronized (BUNDLING_PREF_LOCK) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            long nextVersion = prefs.getLong(KEY_BUNDLING_CONFIG_VERSION, 0L) + 1L;
+            prefs.edit().putLong(KEY_BUNDLING_CONFIG_VERSION, nextVersion).apply();
+        }
+    }
+
+    private static java.util.Set<String> readPackageSet(Context context, String key) {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        if (context == null) return result;
+        String json = PreferenceManager.getDefaultSharedPreferences(context).getString(key, null);
+        if (json != null && !json.trim().isEmpty()) {
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(json);
+                for (int i = 0; i < arr.length(); i++) {
+                    String pkg = arr.optString(i, null);
+                    if (pkg != null && !pkg.isEmpty()) {
+                        result.add(pkg);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return result;
+    }
+
+    private static String serializePackageSet(java.util.Set<String> packages) {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        if (packages != null) {
+            for (String pkg : packages) {
+                if (pkg != null && !pkg.isEmpty()) {
+                    arr.put(pkg);
+                }
+            }
+        }
+        return arr.toString();
     }
 }

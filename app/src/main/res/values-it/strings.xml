@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Acquisizione sicura in background attiva 24/7</string>
     <string name="encryption_hardware_spec">(Hardware TEE / StrongBox)</string>
+    <string name="bundling_rules_title">Raggruppamento notifiche</string>
+    <string name="bundling_master_toggle_title">Attiva raggruppamento notifiche</string>
+    <string name="bundling_master_toggle_desc_on">Le notifiche consecutive (10+) della stessa app nello stesso giorno vengono raggruppate automaticamente.</string>
+    <string name="bundling_master_toggle_desc_off">Il raggruppamento è in pausa. Tutte le notifiche appaiono singolarmente senza modificare le regole.</string>
+    <string name="action_bundle_all">Raggruppa tutte</string>
+    <string name="action_debundle_all">Separa tutte</string>
+    <string name="filter_unbundled_apps">Non raggruppate</string>
+    <string name="bundling_status_enabled">Raggruppata</string>
+    <string name="bundling_status_disabled">Non raggruppata</string>
+    <string name="bundling_status_paused">Regola attiva (globale disattivo)</string>
+    <string name="bundling_dialog_bundle_all_title">Raggruppare tutte le app?</string>
+    <string name="bundling_dialog_bundle_all_message">Attiva il raggruppamento per tutte le app e scansiona i registri esistenti.</string>
+    <string name="bundling_dialog_debundle_all_title">Separare tutte le app?</string>
+    <string name="bundling_dialog_debundle_all_message">Disattiva il raggruppamento per tutte le app e sciogli tutti i gruppi esistenti nel vault. Potrai riattivarlo per singole app in seguito.</string>
+    <string name="bundling_loading_apps">Caricamento app installate…</string>
+    <string name="pref_bundling_enabled_title">Raggruppamento notifiche</string>
+    <string name="pref_bundling_enabled_summary_on">Attivo — raggruppa 10+ notifiche consecutive dello stesso giorno</string>
+    <string name="pref_bundling_enabled_summary_off">Disattivo — mostra tutte le notifiche singolarmente</string>
+    <string name="pref_bundling_rules_title">Raggruppa e separa app</string>
+    <string name="pref_bundling_rules_summary_all">Attivo per tutte le app — tocca per personalizzare</string>
+    <string name="pref_bundling_rules_summary_excluded">Tutte raggruppate tranne %1$d escluse</string>
+    <string name="pref_bundling_rules_summary_included">Attivo per %1$d app selezionate</string>
+    <string name="pref_bundling_rules_summary_none">Tutte separate — tocca per scegliere le app</string>
+    <string name="toast_bundling_enabled">Raggruppamento notifiche attivato</string>
+    <string name="toast_bundling_disabled">Raggruppamento notifiche disattivato</string>
+    <string name="toast_debundle_all_complete">Tutte le notifiche sono state separate</string>
+    <string name="toast_app_bundled">Raggruppamento attivato per %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Regola salvata per %1$s (raggruppamento globale disattivo)</string>
+    <string name="toast_app_debundled">Notifiche separate per %1$s</string>
+    <string name="action_bundle_app">Raggruppa notifiche</string>
+    <string name="action_debundle_app">Separa notifiche</string>
 </resources>

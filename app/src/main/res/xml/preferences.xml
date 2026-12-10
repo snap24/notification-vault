@@ -140,10 +140,18 @@
             app:summary="@string/pref_import_backup_summary"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            app:key="bundling_enabled"
+            app:title="@string/pref_bundling_enabled_title"
+            app:summary="@string/pref_bundling_enabled_summary_on"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
         <Preference
-            app:key="bundle_missed_logs"
-            app:title="@string/pref_bundle_missed_logs_title"
-            app:summary="@string/pref_bundle_missed_logs_summary"
+            app:key="bundling_rules"
+            app:title="@string/pref_bundling_rules_title"
+            app:summary="@string/pref_bundling_rules_summary_all"
             app:iconSpaceReserved="false" />
 
         <Preference

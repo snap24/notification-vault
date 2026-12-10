@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">Capture sécurisée en arrière-plan active 24h/24 et 7j/7</string>
     <string name="encryption_hardware_spec">(TEE matériel / StrongBox)</string>
+    <string name="bundling_rules_title">Regroupement des notifications</string>
+    <string name="bundling_master_toggle_title">Activer le regroupement</string>
+    <string name="bundling_master_toggle_desc_on">Les notifications consécutives (10+) d\'une même application le même jour sont regroupées automatiquement.</string>
+    <string name="bundling_master_toggle_desc_off">Le regroupement est en pause. Toutes les notifications s\'affichent individuellement sans modifier vos règles.</string>
+    <string name="action_bundle_all">Tout regrouper</string>
+    <string name="action_debundle_all">Tout dégrouper</string>
+    <string name="filter_unbundled_apps">Dégroupées</string>
+    <string name="bundling_status_enabled">Regroupée</string>
+    <string name="bundling_status_disabled">Dégroupée</string>
+    <string name="bundling_status_paused">Règle activée (global désactivé)</string>
+    <string name="bundling_dialog_bundle_all_title">Regrouper toutes les applis ?</string>
+    <string name="bundling_dialog_bundle_all_message">Activer le regroupement pour toutes les applications et analyser les journaux existants.</string>
+    <string name="bundling_dialog_debundle_all_title">Dégrouper toutes les applis ?</string>
+    <string name="bundling_dialog_debundle_all_message">Désactiver le regroupement pour toutes les applications et dissoudre tous les groupes existants. Vous pourrez le réactiver par application ensuite.</string>
+    <string name="bundling_loading_apps">Chargement des applications installées…</string>
+    <string name="pref_bundling_enabled_title">Regroupement des notifications</string>
+    <string name="pref_bundling_enabled_summary_on">Activé — regroupe 10+ notifications consécutives du même jour</string>
+    <string name="pref_bundling_enabled_summary_off">Désactivé — affiche chaque notification séparément</string>
+    <string name="pref_bundling_rules_title">Regrouper et dégrouper les applis</string>
+    <string name="pref_bundling_rules_summary_all">Actif pour toutes les applis — toucher pour personnaliser</string>
+    <string name="pref_bundling_rules_summary_excluded">Toutes regroupées sauf %1$d exclues</string>
+    <string name="pref_bundling_rules_summary_included">Actif pour %1$d applications sélectionnées</string>
+    <string name="pref_bundling_rules_summary_none">Toutes dégroupées — toucher pour choisir</string>
+    <string name="toast_bundling_enabled">Regroupement des notifications activé</string>
+    <string name="toast_bundling_disabled">Regroupement des notifications désactivé</string>
+    <string name="toast_debundle_all_complete">Toutes les notifications ont été dégroupées</string>
+    <string name="toast_app_bundled">Regroupement activé pour %1$s</string>
+    <string name="toast_app_bundled_rule_saved">Règle enregistrée pour %1$s (regroupement global désactivé)</string>
+    <string name="toast_app_debundled">Notifications dégroupées pour %1$s</string>
+    <string name="action_bundle_app">Regrouper les notifications</string>
+    <string name="action_debundle_app">Dégrouper les notifications</string>
 </resources>

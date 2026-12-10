@@ -559,4 +559,35 @@
 
     <string name="encryption_status_capture_active">الالتقاط الآمن في الخلفية على مدار الساعة نشط</string>
     <string name="encryption_hardware_spec">(عتاد TEE / StrongBox)</string>
+    <string name="bundling_rules_title">تجميع الإشعارات</string>
+    <string name="bundling_master_toggle_title">تفعيل تجميع الإشعارات</string>
+    <string name="bundling_master_toggle_desc_on">يتم تجميع الإشعارات المتتالية (10+) من نفس التطبيق في نفس اليوم تلقائياً.</string>
+    <string name="bundling_master_toggle_desc_off">التجميع متوقف مؤقتاً. تظهر جميع الإشعارات بشكل فردي دون تغيير قواعد التطبيقات.</string>
+    <string name="action_bundle_all">تجميع الكل</string>
+    <string name="action_debundle_all">إلغاء تجميع الكل</string>
+    <string name="filter_unbundled_apps">غير مجمّعة</string>
+    <string name="bundling_status_enabled">مجمّع</string>
+    <string name="bundling_status_disabled">غير مجمّع</string>
+    <string name="bundling_status_paused">القاعدة مفعّلة (متوقف عاماً)</string>
+    <string name="bundling_dialog_bundle_all_title">تجميع جميع التطبيقات؟</string>
+    <string name="bundling_dialog_bundle_all_message">تفعيل تجميع الإشعارات لجميع التطبيقات وفحص السجلات الحالية لتجميع السلاسل المؤهلة.</string>
+    <string name="bundling_dialog_debundle_all_title">إلغاء تجميع جميع التطبيقات؟</string>
+    <string name="bundling_dialog_debundle_all_message">تعطيل التجميع لجميع التطبيقات وفك تجميع كل الحزم الحالية في الخزنة. يمكنك إعادة التفعيل لتطبيقات محددة لاحقاً.</string>
+    <string name="bundling_loading_apps">جارٍ تحميل التطبيقات المثبتة…</string>
+    <string name="pref_bundling_enabled_title">تجميع الإشعارات</string>
+    <string name="pref_bundling_enabled_summary_on">مفعّل — تجميع 10 إشعارات متتالية أو أكثر في نفس اليوم</string>
+    <string name="pref_bundling_enabled_summary_off">معطّل — عرض جميع الإشعارات بشكل فردي</string>
+    <string name="pref_bundling_rules_title">تجميع وفك تجميع التطبيقات</string>
+    <string name="pref_bundling_rules_summary_all">التجميع نشط لجميع التطبيقات — انقر للتخصيص</string>
+    <string name="pref_bundling_rules_summary_excluded">جميع التطبيقات مجمّعة باستثناء %1$d</string>
+    <string name="pref_bundling_rules_summary_included">التجميع نشط لـ %1$d تطبيقات محددة</string>
+    <string name="pref_bundling_rules_summary_none">جميع التطبيقات غير مجمّعة — انقر لاختيار التطبيقات</string>
+    <string name="toast_bundling_enabled">تم تفعيل تجميع الإشعارات</string>
+    <string name="toast_bundling_disabled">تم تعطيل تجميع الإشعارات</string>
+    <string name="toast_debundle_all_complete">تم فك تجميع جميع الإشعارات</string>
+    <string name="toast_app_bundled">تم تفعيل التجميع لـ %1$s</string>
+    <string name="toast_app_bundled_rule_saved">تم حفظ قاعدة التجميع لـ %1$s (التجميع العام متوقف)</string>
+    <string name="toast_app_debundled">تم فك تجميع إشعارات %1$s</string>
+    <string name="action_bundle_app">تجميع الإشعارات</string>
+    <string name="action_debundle_app">إلغاء تجميع الإشعارات</string>
 </resources>
