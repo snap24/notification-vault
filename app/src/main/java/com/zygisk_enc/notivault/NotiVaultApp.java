@@ -6,7 +6,6 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.zygisk_enc.notivault.util.AppLockManager;
-import com.zygisk_enc.notivault.util.ShortcutHelper;
 
 public class NotiVaultApp extends Application {
 
@@ -20,8 +19,18 @@ public class NotiVaultApp extends Application {
             t.printStackTrace();
         }
 
-        // Initialize dynamic shortcuts on app process start
-        ShortcutHelper.updateDynamicShortcuts(this);
+        // Open the encrypted DB on a worker right away so SQLCipher's key derivation and the
+        // Keystore passphrase unwrap overlap with UI inflation instead of blocking the first
+        // history query. Failures are left to the normal app path so a flaky Keystore cannot
+        // crash the process from a background warm-up.
+        com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            try {
+                com.zygisk_enc.notivault.database.AppDatabase
+                        .getInstance(getApplicationContext())
+                        .notificationDao().getMaxId();
+            } catch (Throwable ignored) {
+            }
+        });
 
         // Immediately lock app and purge decrypted cache when the device screen turns off / power button is pressed
         android.content.IntentFilter screenOffFilter = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF);

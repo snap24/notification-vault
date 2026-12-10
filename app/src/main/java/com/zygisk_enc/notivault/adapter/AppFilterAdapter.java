@@ -105,49 +105,88 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
     }
 
     public void setSortMode(int sortMode) {
+        if (this.currentSortMode == sortMode) {
+            return;
+        }
         this.currentSortMode = sortMode;
-        applySort();
-        filter(currentQuery);
+        List<AppSummary> sorted = new ArrayList<>(fullList);
+        sortList(sorted, sortMode);
+        fullList.clear();
+        fullList.addAll(sorted);
+        publishFiltered(buildFiltered(fullList, currentQuery), true);
     }
 
     public void submitList(List<AppSummary> newItems) {
-        fullList.clear();
+        List<AppSummary> sorted = new ArrayList<>();
         if (newItems != null) {
-            fullList.addAll(newItems);
+            sorted.addAll(newItems);
         }
-        applySort();
-        filter(currentQuery);
+        sortList(sorted, currentSortMode);
+        fullList.clear();
+        fullList.addAll(sorted);
+        // AppsFragment refreshes summaries onResume and Room can re-emit the same data;
+        // skipping the rebind when nothing changed avoids a visible "settle" of the list.
+        publishFiltered(buildFiltered(fullList, currentQuery), false);
     }
 
     public void filter(String query) {
         this.currentQuery = query != null ? query.trim().toLowerCase() : "";
-        filteredList.clear();
-        if (currentQuery.isEmpty()) {
-            filteredList.addAll(fullList);
-        } else {
-            for (AppSummary summary : fullList) {
-                String name = summary.appName != null ? summary.appName.toLowerCase() : "";
-                String pkg = summary.packageName != null ? summary.packageName.toLowerCase() : "";
-                if (name.contains(currentQuery) || pkg.contains(currentQuery)) {
-                    filteredList.add(summary);
-                }
-            }
+        publishFiltered(buildFiltered(fullList, currentQuery), false);
+    }
+
+    /** Replaces the visible rows only when their content actually changed. */
+    private void publishFiltered(List<AppSummary> candidate, boolean force) {
+        if (!force && sameSummaries(candidate, filteredList)) {
+            return;
         }
+        filteredList.clear();
+        filteredList.addAll(candidate);
         notifyDataSetChanged();
     }
 
-    private void applySort() {
-        if (currentSortMode == SORT_VOLUME_DESC) {
-            Collections.sort(fullList, (a, b) -> Integer.compare(b.count, a.count));
-        } else if (currentSortMode == SORT_NAME_ASC) {
-            Collections.sort(fullList, (a, b) -> {
+    private static void sortList(List<AppSummary> list, int mode) {
+        if (mode == SORT_VOLUME_DESC) {
+            Collections.sort(list, (a, b) -> Integer.compare(b.count, a.count));
+        } else if (mode == SORT_NAME_ASC) {
+            Collections.sort(list, (a, b) -> {
                 String nameA = a.appName != null ? a.appName : a.packageName;
                 String nameB = b.appName != null ? b.appName : b.packageName;
                 return nameA.compareToIgnoreCase(nameB);
             });
-        } else if (currentSortMode == SORT_VOLUME_ASC) {
-            Collections.sort(fullList, (a, b) -> Integer.compare(a.count, b.count));
+        } else if (mode == SORT_VOLUME_ASC) {
+            Collections.sort(list, (a, b) -> Integer.compare(a.count, b.count));
         }
+    }
+
+    private static List<AppSummary> buildFiltered(List<AppSummary> full, String query) {
+        List<AppSummary> result = new ArrayList<>();
+        if (query == null || query.isEmpty()) {
+            result.addAll(full);
+            return result;
+        }
+        for (AppSummary summary : full) {
+            String name = summary.appName != null ? summary.appName.toLowerCase() : "";
+            String pkg = summary.packageName != null ? summary.packageName.toLowerCase() : "";
+            if (name.contains(query) || pkg.contains(query)) {
+                result.add(summary);
+            }
+        }
+        return result;
+    }
+
+    private static boolean sameSummaries(List<AppSummary> a, List<AppSummary> b) {
+        if (a == b) return true;
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            AppSummary x = a.get(i);
+            AppSummary y = b.get(i);
+            if (x.count != y.count || x.userId != y.userId
+                    || !java.util.Objects.equals(x.packageName, y.packageName)
+                    || !java.util.Objects.equals(x.appName, y.appName)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @NonNull

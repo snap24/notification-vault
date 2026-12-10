@@ -150,7 +150,9 @@ public class NotificationViewModel extends AndroidViewModel {
         // Connect to ClearAllService in case deletion was running in background
         if (com.zygisk_enc.notivault.service.ClearAllService.isClearingInProgress()) {
             isClearingAll.set(true);
-            notifications.setValue(new java.util.ArrayList<>());
+            java.util.List<NotificationEntity> empty = new java.util.ArrayList<>();
+            authoritativeSnapshot = empty;
+            notifications.setValue(empty);
             appSummaries.setValue(new java.util.ArrayList<>());
             int curProg = com.zygisk_enc.notivault.service.ClearAllService.getCurrentProgress();
             operationProgress.setValue(new OperationProgress(OperationProgress.TYPE_DELETING, Math.max(0, curProg)));
@@ -159,7 +161,9 @@ public class NotificationViewModel extends AndroidViewModel {
         com.zygisk_enc.notivault.service.ClearAllService.getProgressLiveData().observeForever(progress -> {
             if (progress != null && progress >= 0) {
                 isClearingAll.set(true);
-                notifications.postValue(new java.util.ArrayList<>());
+                java.util.List<NotificationEntity> empty = new java.util.ArrayList<>();
+                authoritativeSnapshot = empty;
+                notifications.postValue(empty);
                 appSummaries.postValue(new java.util.ArrayList<>());
                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_DELETING, progress));
             } else if (isClearingAll.get()) {
@@ -210,6 +214,14 @@ public class NotificationViewModel extends AndroidViewModel {
 
     private boolean isResettingLimit = false;
 
+    // The notifications value that is known to reflect the current filters. Used so a newly
+    // opened screen can tell a fresh snapshot from a stale one and avoid rendering wrong data.
+    private volatile List<NotificationEntity> authoritativeSnapshot = null;
+
+    public boolean isSnapshotCurrent(List<NotificationEntity> snapshot) {
+        return snapshot != null && snapshot == authoritativeSnapshot;
+    }
+
     private void resetLimit() {
         if (filterLimit.getValue() != null && filterLimit.getValue() == PAGE_SIZE) {
             return;
@@ -225,6 +237,7 @@ public class NotificationViewModel extends AndroidViewModel {
         }
 
         lastRawList = null;
+        authoritativeSnapshot = null;
         ++currentRunToken;
 
         String rawQuery = searchQuery.getValue();
@@ -296,12 +309,21 @@ public class NotificationViewModel extends AndroidViewModel {
                             if (currentOp == null || currentOp.type == OperationProgress.TYPE_DECRYPTING || currentOp.type == OperationProgress.TYPE_NONE) {
                                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_NONE, -1));
                             }
-                            notifications.postValue(new java.util.ArrayList<>());
+                            java.util.List<NotificationEntity> empty = new java.util.ArrayList<>();
+                            authoritativeSnapshot = empty;
+                            notifications.postValue(empty);
                         }
                         return;
                     }
 
-                    postDecryptionProgress(runToken, 0);
+                    // Only surface decryption progress when this pass actually has to run
+                    // AES/GCM. On re-entry or a filter change the text is already in the
+                    // LruCache, so posting 0..100 here would just make the progress ring
+                    // flash for a couple of frames.
+                    final boolean showProgress = anyNeedsDecryption(list);
+                    if (showProgress) {
+                        postDecryptionProgress(runToken, 0);
+                    }
 
                     final boolean isAppendedBatch = (total > previousCount && previousCount > 0);
                     final int batchStartIndex = isAppendedBatch ? previousCount : 0;
@@ -330,7 +352,7 @@ public class NotificationViewModel extends AndroidViewModel {
                                     if (runToken != currentRunToken) return;
                                     NotificationEntity entity = list.get(i);
                                     decryptEntity(entity);
-                                    if (i >= batchStartIndex) {
+                                    if (showProgress && i >= batchStartIndex) {
                                         int done = processedInBatch.incrementAndGet();
                                         if (done % 25 == 0 || done == batchSize) {
                                             int progress = Math.min(99, (done * 100) / batchSize);
@@ -356,8 +378,12 @@ public class NotificationViewModel extends AndroidViewModel {
                     }
 
                     if (runToken == currentRunToken) {
+                        prefetchFeedIcons(filteredList);
+                        authoritativeSnapshot = filteredList;
                         notifications.postValue(filteredList);
-                        postDecryptionProgress(runToken, 100);
+                        if (showProgress) {
+                            postDecryptionProgress(runToken, 100);
+                        }
                         clearOperationProgress(runToken);
                     }
                 } catch (Exception e) {
@@ -392,7 +418,17 @@ public class NotificationViewModel extends AndroidViewModel {
         if (current != null && current == favoritesOnly) {
             return;
         }
+        // Going from "all" to "favorites only" is a strict narrowing, so apply it to the
+        // already-decrypted snapshot immediately. Otherwise the Logs screen would render
+        // the previous (unfiltered) list for a few frames while the DB query runs.
+        List<NotificationEntity> narrowed = null;
+        if (favoritesOnly && (current == null || !current)) {
+            narrowed = narrowCachedSnapshot(entity -> entity.isFavorite);
+        }
         filterFavorites.setValue(favoritesOnly);
+        if (narrowed != null) {
+            authoritativeSnapshot = narrowed;
+        }
     }
 
     public LiveData<List<AppSummary>> getAppSummaries() {
@@ -475,7 +511,43 @@ public class NotificationViewModel extends AndroidViewModel {
         resetLimit();
         lastRawList = null;
         ++currentRunToken;
+        // Narrowing from "all apps" to a single app is a strict subset, so apply it to the
+        // already-decrypted snapshot immediately. The Logs screen can then render the
+        // correct filtered list on its first frame instead of flashing every other app.
+        boolean narrowingToApp = (current == null || current.isEmpty())
+                && packageName != null && !packageName.isEmpty();
+        List<NotificationEntity> narrowed = null;
+        if (narrowingToApp) {
+            narrowed = narrowCachedSnapshot(entity -> packageName.equals(entity.packageName));
+        }
         filterPackage.setValue(packageName);
+        if (narrowed != null) {
+            authoritativeSnapshot = narrowed;
+        }
+    }
+
+    /**
+     * Synchronously filters the currently displayed (already decrypted) notifications with the
+     * given predicate and publishes the result, so an incoming screen can render it immediately.
+     * The authoritative Room query still runs afterwards and replaces this optimistic snapshot.
+     *
+     * @return the published narrowed list, or null when no optimistic snapshot was applied.
+     */
+    private List<NotificationEntity> narrowCachedSnapshot(java.util.function.Predicate<NotificationEntity> predicate) {
+        if (!isSnapshotCurrent(notifications.getValue()) || isClearingAll.get()) return null;
+        List<NotificationEntity> snapshot = notifications.getValue();
+        if (snapshot == null || snapshot.isEmpty()) return null;
+        List<NotificationEntity> narrowed = new java.util.ArrayList<>(snapshot.size());
+        for (NotificationEntity entity : snapshot) {
+            if (predicate.test(entity)) {
+                narrowed.add(entity);
+            }
+        }
+        // If nothing matches in the loaded window, let the real query decide: the database
+        // may still contain matching rows older than the currently loaded page.
+        if (narrowed.isEmpty()) return null;
+        notifications.setValue(narrowed);
+        return narrowed;
     }
 
     public void resetAllFilters() {
@@ -557,7 +629,9 @@ public class NotificationViewModel extends AndroidViewModel {
         decryptedCache.evictAll();
         lastRawList = null;
 
-        notifications.postValue(new java.util.ArrayList<>());
+        java.util.List<NotificationEntity> empty = new java.util.ArrayList<>();
+        authoritativeSnapshot = empty;
+        notifications.postValue(empty);
         appSummaries.postValue(new java.util.ArrayList<>());
         searchQuery.postValue(null);
         loadProgress.postValue(-1);
@@ -724,6 +798,44 @@ public class NotificationViewModel extends AndroidViewModel {
             decryptedCache.put(entity.id, new DecryptedText(
                     entity.decryptedTitle, entity.decryptedText, entity.decryptedBigText));
         }
+    }
+
+    /** Warms the app icons for the rows the feed is about to bind. */
+    private void prefetchFeedIcons(List<NotificationEntity> list) {
+        if (list == null || list.isEmpty()) return;
+        com.zygisk_enc.notivault.util.AppIconLoader loader =
+                com.zygisk_enc.notivault.util.AppIconLoader.getInstance(getApplication());
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (int i = 0, n = Math.min(list.size(), 20); i < n; i++) {
+            NotificationEntity entity = list.get(i);
+            if (seen.add(entity.packageName + "#" + entity.userId)) {
+                loader.prefetch(entity.packageName, entity.userId);
+            }
+        }
+    }
+
+    /** True when at least one entity in the batch would have to run real AES/GCM decryption. */
+    private static boolean anyNeedsDecryption(List<NotificationEntity> list) {
+        for (int i = 0, n = list.size(); i < n; i++) {
+            if (needsDecryption(list.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean needsDecryption(NotificationEntity entity) {
+        // A cache entry covers all three text fields at once.
+        if (decryptedCache.get(entity.id) != null) {
+            return false;
+        }
+        if (entity.decryptedTitle == null && EncryptionHelper.isEncrypted(entity.title)) {
+            return true;
+        }
+        if (entity.decryptedText == null && EncryptionHelper.isEncrypted(entity.text)) {
+            return true;
+        }
+        return entity.decryptedBigText == null && EncryptionHelper.isEncrypted(entity.bigText);
     }
 
     private boolean matchesQuery(NotificationEntity entity, boolean searchingMode, String lowerQuery) {

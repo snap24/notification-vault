@@ -225,13 +225,14 @@
                 tools:listitem="@layout/item_notification" />
 
             <!-- Material 3 Loading State (Unlocking Encrypted Database) -->
+            <!-- Shown from code only when the first load actually takes noticeable time -->
             <LinearLayout
                 android:id="@+id/layout_feed_loading"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:visibility="visible">
+                android:visibility="gone">
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="56dp"

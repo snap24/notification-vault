@@ -90,6 +90,22 @@ public class HistoryFragment extends Fragment {
     private String currentScrollingDateLabel = "";
     private boolean isSearchBoxScrolledAway = false;
     private long listBuildGeneration = 0;
+    private boolean contentRendered = false;
+    private boolean viewJustCreated = true;
+    private List<NotificationEntity> lastRenderedRawList = null;
+
+    // Only reveal the "Unlocking Encrypted Vault" state if loading is actually slow,
+    // so cached content never flashes a loading screen for one or two frames.
+    private static final long LOADING_OVERLAY_DELAY_MS = 120L;
+
+    // Histories at or below this size are cheap enough to build on the main thread, so a
+    // small feed appears in the same frame instead of hopping to a background thread and back.
+    private static final int SYNC_BUILD_THRESHOLD = 300;
+    private final Runnable showLoadingRunnable = () -> {
+        if (binding == null || contentRendered) return;
+        binding.layoutFeedLoading.setVisibility(View.VISIBLE);
+        binding.layoutFeedLoading.setAlpha(1f);
+    };
 
     // SAF folder picker for cloud backup destination
     private final ActivityResultLauncher<Uri> folderPickerLauncher = registerForActivityResult(
@@ -117,6 +133,10 @@ public class HistoryFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         binding = FragmentHistoryBinding.inflate(inflater, container, false);
+        viewJustCreated = true;
+        contentRendered = false;
+        isLoadingPage = false;
+        lastRenderedRawList = null;
         return binding.getRoot();
     }
 
@@ -126,6 +146,7 @@ public class HistoryFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(NotificationViewModel.class);
 
         setupRecyclerView();
+        renderCachedSnapshotIfAvailable();
         setupSearchBar();
         setupSwipeToDelete();
         setupSwipeToRefresh();
@@ -282,6 +303,73 @@ public class HistoryFragment extends Fragment {
                 adapter.notifyDataSetChanged();
             }
         });
+    }
+
+    /**
+     * The ViewModel is activity-scoped, so when this fragment is recreated (e.g. tab switch)
+     * the decrypted notification list is usually already in memory. Render it synchronously
+     * before the first frame instead of flashing the loading overlay and fading the list in.
+     */
+    private void renderCachedSnapshotIfAvailable() {
+        if (binding == null || viewModel == null) return;
+
+        List<NotificationEntity> cached = viewModel.getNotifications().getValue();
+        if (cached == null || !viewModel.isSnapshotCurrent(cached) || !snapshotMatchesCurrentFilters(cached)) {
+            // Genuine first load, or a filter was just applied and the authoritative result
+            // is still on its way. Never render the previous (broader) list in that case.
+            // Show the loading state only if it takes noticeable time, otherwise a fast load
+            // would still flash "Unlocking Encrypted Vault".
+            showPendingFirstLoad();
+            return;
+        }
+
+        contentRendered = true;
+        binding.getRoot().removeCallbacks(showLoadingRunnable);
+        binding.layoutFeedLoading.setVisibility(View.GONE);
+
+        if (cached.isEmpty()) {
+            binding.recyclerView.setVisibility(View.GONE);
+            binding.emptyState.setVisibility(View.VISIBLE);
+            binding.emptyState.setAlpha(1f);
+            adapter.submitList(new ArrayList<>());
+            return;
+        }
+
+        binding.emptyState.setVisibility(View.GONE);
+        binding.recyclerView.setVisibility(View.VISIBLE);
+        binding.recyclerView.setAlpha(1f);
+        adapter.submitList(buildListWithHeaders(requireContext(), cached));
+        lastRenderedRawList = cached;
+        updateScrollingDateBadge(0);
+    }
+
+    private void showPendingFirstLoad() {
+        if (binding == null) return;
+        contentRendered = false;
+        binding.getRoot().removeCallbacks(showLoadingRunnable);
+        binding.layoutFeedLoading.setVisibility(View.GONE);
+        binding.emptyState.setVisibility(View.GONE);
+        binding.recyclerView.setVisibility(View.VISIBLE);
+        binding.recyclerView.setAlpha(1f);
+        binding.getRoot().postDelayed(showLoadingRunnable, LOADING_OVERLAY_DELAY_MS);
+    }
+
+    /**
+     * Returns true when the given list was produced with at least the filters that are active
+     * right now, so it is safe to show it instead of waiting for the database query.
+     */
+    private boolean snapshotMatchesCurrentFilters(List<NotificationEntity> snapshot) {
+        if (snapshot == null) return false;
+        String pkg = viewModel.getFilterPackage().getValue();
+        Boolean favs = viewModel.getFilterFavorites().getValue();
+        boolean packageFilter = pkg != null && !pkg.isEmpty();
+        boolean favoritesOnly = favs != null && favs;
+        if (!packageFilter && !favoritesOnly) return true;
+        for (NotificationEntity entity : snapshot) {
+            if (packageFilter && !pkg.equals(entity.packageName)) return false;
+            if (favoritesOnly && !entity.isFavorite) return false;
+        }
+        return true;
     }
 
     private void setupSearchBar() {
@@ -692,14 +780,43 @@ public class HistoryFragment extends Fragment {
             if (binding != null) {
                 binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
                 binding.swipeRefresh.setRefreshing(false);
+                binding.getRoot().removeCallbacks(showLoadingRunnable);
             }
             if (notifications == null || notifications.isEmpty()) {
+                // An empty list that was produced before the current filter change is not a
+                // real "no notifications" result. Wait for the authoritative query instead of
+                // flashing the empty state for a few frames.
+                if (!contentRendered && !viewModel.isSnapshotCurrent(notifications)) {
+                    showPendingFirstLoad();
+                    return;
+                }
+                isLoadingPage = false;
+                contentRendered = true;
+                lastRenderedRawList = notifications;
                 showRecyclerView(false);
                 adapter.submitList(new ArrayList<>());
                 return;
             }
+            // A stricter filter was just applied and the list on hand was produced before
+            // that change. Keep the previous content (or a loading state) instead of
+            // rendering notifications from other apps while the query finishes.
+            if (!contentRendered && (!viewModel.isSnapshotCurrent(notifications)
+                    || !snapshotMatchesCurrentFilters(notifications))) {
+                showPendingFirstLoad();
+                return;
+            }
+            // The activity-scoped ViewModel re-delivers the list when this fragment is
+            // recreated, and Room re-runs the query on every filter change. If that produces
+            // a fresh instance with the same visible content, keep what is already on screen
+            // instead of triggering another diff pass a few frames later.
+            if (isSameNotificationList(notifications, lastRenderedRawList)) {
+                lastRenderedRawList = notifications;
+                isLoadingPage = false;
+                contentRendered = true;
+                return;
+            }
+            lastRenderedRawList = notifications;
             android.util.Log.d("NotiVault_Decryption", "HistoryFragment observer received notifications list size: " + (notifications != null ? notifications.size() : 0) + " at " + System.currentTimeMillis());
-            showRecyclerView(true);
 
             final boolean viewingMsg = isViewingMessage;
             isViewingMessage = false;
@@ -719,51 +836,28 @@ public class HistoryFragment extends Fragment {
             final int restorePos = firstVisiblePos;
             final int restoreOffset = topOffset;
             final Context ctx = getContext();
+            if (ctx == null) return;
 
-            AppExecutor.execute(() -> {
-                if (currentGen != listBuildGeneration) {
-                    return;
-                }
+            if (notifications.size() <= SYNC_BUILD_THRESHOLD) {
+                // Small feed: build and submit in this frame instead of paying for a
+                // background hop that is visible as a one or two frame delay.
                 List<NotificationAdapter.ListItem> items = buildListWithHeaders(ctx, notifications);
-                if (currentGen != listBuildGeneration) {
-                    return;
-                }
-                if (getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        if (binding == null || currentGen != listBuildGeneration) return;
-                        android.util.Log.d("NotiVault_Decryption", "HistoryFragment submitting list to adapter size: " + items.size() + " at " + System.currentTimeMillis());
-                        adapter.submitList(items, () -> {
-                            if (currentGen != listBuildGeneration) return;
-                            isLoadingPage = false;
-                            if (binding != null) {
-                                if (viewingMsg && layoutManager != null && restorePos >= 0) {
-                                    layoutManager.scrollToPositionWithOffset(restorePos, restoreOffset);
-                                } else if (!userHasScrolled) {
-                                    androidx.recyclerview.widget.LinearLayoutManager lm =
-                                            (androidx.recyclerview.widget.LinearLayoutManager) binding.recyclerView.getLayoutManager();
-                                    if (lm != null) {
-                                        lm.scrollToPositionWithOffset(0, 0);
-                                    }
-                                }
-                                if (layoutManager != null) {
-                                    updateScrollingDateBadge(layoutManager.findFirstVisibleItemPosition());
-                                }
-                                // Auto-load next page if the list doesn't fill the screen and more data exists
-                                if (!binding.recyclerView.canScrollVertically(1)
-                                        && !binding.recyclerView.canScrollVertically(-1)) {
-                                    Integer currentLimit = viewModel.getFilterLimit().getValue();
-                                    int rawCount = viewModel.getNotifications().getValue() != null
-                                            ? viewModel.getNotifications().getValue().size() : 0;
-                                    if (!isLoadingPage && currentLimit != null && rawCount >= currentLimit) {
-                                        isLoadingPage = true;
-                                        viewModel.loadNextPage();
-                                    }
-                                }
-                            }
-                        });
-                    });
-                }
-            });
+                submitBuiltList(items, currentGen, viewingMsg, layoutManager, restorePos, restoreOffset);
+            } else {
+                AppExecutor.execute(() -> {
+                    if (currentGen != listBuildGeneration) {
+                        return;
+                    }
+                    List<NotificationAdapter.ListItem> items = buildListWithHeaders(ctx, notifications);
+                    if (currentGen != listBuildGeneration) {
+                        return;
+                    }
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() ->
+                                submitBuiltList(items, currentGen, viewingMsg, layoutManager, restorePos, restoreOffset));
+                    }
+                });
+            }
         });
 
         viewModel.getScrollToTopEvent().observe(getViewLifecycleOwner(), scroll -> {
@@ -803,6 +897,11 @@ public class HistoryFragment extends Fragment {
         } else {
             binding.recyclerView.scrollToPosition(0);
         }
+
+        // Don't play the slide-in animation when the screen was just opened; the
+        // scroll-to-top event fires on every tab navigation and would make the feed
+        // appear to flicker (alpha 0.3 -> 1) right after it became visible.
+        if (viewJustCreated) return;
 
         float slideDistance = 24 * getResources().getDisplayMetrics().density;
         binding.recyclerView.setTranslationY(slideDistance);
@@ -874,7 +973,9 @@ public class HistoryFragment extends Fragment {
     }
 
     private void showRecyclerView(boolean show) {
-        if (binding != null && binding.layoutFeedLoading.getVisibility() == View.VISIBLE) {
+        if (binding == null) return;
+        binding.getRoot().removeCallbacks(showLoadingRunnable);
+        if (binding.layoutFeedLoading.getVisibility() == View.VISIBLE) {
             binding.layoutFeedLoading.animate().alpha(0f).setDuration(180)
                     .withEndAction(() -> {
                         if (binding != null) binding.layoutFeedLoading.setVisibility(View.GONE);
@@ -905,6 +1006,82 @@ public class HistoryFragment extends Fragment {
                         });
             }
         }
+    }
+
+    /**
+     * Applies an already-built list to the adapter and restores the scroll position.
+     * Runs on the main thread (both the synchronous small-list path and the posted
+     * background-build path land here).
+     */
+    private void submitBuiltList(List<NotificationAdapter.ListItem> items,
+                                 long currentGen,
+                                 boolean viewingMsg,
+                                 androidx.recyclerview.widget.LinearLayoutManager layoutManager,
+                                 int restorePos,
+                                 int restoreOffset) {
+        if (binding == null || currentGen != listBuildGeneration) return;
+        android.util.Log.d("NotiVault_Decryption", "HistoryFragment submitting list to adapter size: " + items.size() + " at " + System.currentTimeMillis());
+        // Reveal the list only once it actually has items, so the first frame
+        // never shows an empty (but visible) feed.
+        contentRendered = true;
+        showRecyclerView(true);
+        adapter.submitList(items, () -> {
+            if (currentGen != listBuildGeneration) return;
+            isLoadingPage = false;
+            if (binding != null) {
+                if (viewingMsg && layoutManager != null && restorePos >= 0) {
+                    layoutManager.scrollToPositionWithOffset(restorePos, restoreOffset);
+                } else if (!userHasScrolled) {
+                    androidx.recyclerview.widget.LinearLayoutManager lm =
+                            (androidx.recyclerview.widget.LinearLayoutManager) binding.recyclerView.getLayoutManager();
+                    if (lm != null) {
+                        lm.scrollToPositionWithOffset(0, 0);
+                    }
+                }
+                if (layoutManager != null) {
+                    updateScrollingDateBadge(layoutManager.findFirstVisibleItemPosition());
+                }
+                // Auto-load next page if the list doesn't fill the screen and more data exists
+                if (!binding.recyclerView.canScrollVertically(1)
+                        && !binding.recyclerView.canScrollVertically(-1)) {
+                    Integer currentLimit = viewModel.getFilterLimit().getValue();
+                    int rawCount = viewModel.getNotifications().getValue() != null
+                            ? viewModel.getNotifications().getValue().size() : 0;
+                    if (!isLoadingPage && currentLimit != null && rawCount >= currentLimit) {
+                        isLoadingPage = true;
+                        viewModel.loadNextPage();
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Cheap structural comparison of the fields that are actually rendered. Used to skip a
+     * redundant adapter rebuild when Room hands us a new list instance with identical content.
+     */
+    private boolean isSameNotificationList(List<NotificationEntity> a, List<NotificationEntity> b) {
+        if (a == b) return true;
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0, n = a.size(); i < n; i++) {
+            NotificationEntity x = a.get(i);
+            NotificationEntity y = b.get(i);
+            if (x.id != y.id
+                    || x.isRead != y.isRead
+                    || x.isFavorite != y.isFavorite
+                    || x.duplicateCount != y.duplicateCount
+                    || x.timestamp != y.timestamp
+                    || !java.util.Objects.equals(x.appName, y.appName)
+                    || !java.util.Objects.equals(x.packageName, y.packageName)
+                    || !java.util.Objects.equals(x.bundleId, y.bundleId)
+                    || !java.util.Objects.equals(x.imagePath, y.imagePath)
+                    || !java.util.Objects.equals(x.decryptedTitle, y.decryptedTitle)
+                    || !java.util.Objects.equals(x.decryptedText, y.decryptedText)
+                    || !java.util.Objects.equals(x.decryptedBigText, y.decryptedBigText)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private List<NotificationAdapter.ListItem> buildListWithHeaders(Context context, List<NotificationEntity> notifications) {
@@ -1818,6 +1995,7 @@ public class HistoryFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        viewJustCreated = false;
         if (binding != null) {
             binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
             binding.swipeRefresh.setRefreshing(false);
@@ -1847,6 +2025,7 @@ public class HistoryFragment extends Fragment {
         if (binding != null) {
             binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
             binding.swipeRefresh.setRefreshing(false);
+            binding.getRoot().removeCallbacks(showLoadingRunnable);
         }
         super.onDestroyView();
         binding = null;
