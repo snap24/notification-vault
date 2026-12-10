@@ -17,6 +17,26 @@ public interface NotificationDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     List<Long> insertAll(List<NotificationEntity> notifications);
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    void insertSearchTokens(List<SearchTokenEntity> tokens);
+
+    /**
+     * Inserts a notification and its search-index tokens in a single transaction so the
+     * capture path performs one commit instead of two.
+     */
+    @androidx.room.Transaction
+    default long insertWithSearchTokens(NotificationEntity entity, java.util.Set<Long> tokenHashes) {
+        long rowId = insert(entity);
+        if (rowId > 0 && tokenHashes != null && !tokenHashes.isEmpty()) {
+            List<SearchTokenEntity> tokens = new java.util.ArrayList<>(tokenHashes.size());
+            for (Long hash : tokenHashes) {
+                tokens.add(new SearchTokenEntity(hash, rowId));
+            }
+            insertSearchTokens(tokens);
+        }
+        return rowId;
+    }
+
     @Delete
     void delete(NotificationEntity notification);
 

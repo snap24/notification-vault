@@ -13,13 +13,34 @@ public class BlindIndexHelper {
     private static final Pattern TOKEN_SPLIT_PATTERN = Pattern.compile("[\\s\\p{Punct}]+");
     private static final byte[] SALT = "NotiVault_Blind_Search_Salt_v1".getBytes(StandardCharsets.UTF_8);
 
+    // MessageDigest is not thread-safe, but creating one per token is expensive.
+    // Keep one per thread; digest.digest(...) resets the state for the next call.
+    private static final ThreadLocal<MessageDigest> DIGEST = new ThreadLocal<MessageDigest>() {
+        @Override
+        protected MessageDigest initialValue() {
+            try {
+                return MessageDigest.getInstance("SHA-256");
+            } catch (Exception e) {
+                return null;
+            }
+        }
+    };
+
     public static long computeTokenHash(String token) {
         if (token == null || token.isEmpty()) return 0L;
         String cleanToken = token.trim().toLowerCase();
-        if (cleanToken.isEmpty()) return 0L;
+        return hashCleanToken(cleanToken);
+    }
 
+    /** Hashes an already lower-cased, trimmed token. */
+    private static long hashCleanToken(String cleanToken) {
+        if (cleanToken == null || cleanToken.isEmpty()) return 0L;
+
+        MessageDigest digest = DIGEST.get();
+        if (digest == null) {
+            return cleanToken.hashCode();
+        }
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
             digest.update(SALT);
             byte[] hashBytes = digest.digest(cleanToken.getBytes(StandardCharsets.UTF_8));
 
@@ -41,15 +62,16 @@ public class BlindIndexHelper {
         String[] words = TOKEN_SPLIT_PATTERN.split(text.toLowerCase());
         for (String word : words) {
             String cleanWord = word.trim();
-            if (cleanWord.length() < 2) continue; // skip 1-letter noise
+            int length = cleanWord.length();
+            if (length < 2) continue; // skip 1-letter noise
 
             // 1. Full word hash
-            hashes.add(computeTokenHash(cleanWord));
+            hashes.add(hashCleanToken(cleanWord));
 
             // 2. Prefix n-grams (3 to 10 chars) for instant prefix search (e.g. "pass", "passw" -> "password")
-            int maxLen = Math.min(cleanWord.length(), 10);
+            int maxLen = Math.min(length, 10);
             for (int len = 3; len < maxLen; len++) {
-                hashes.add(computeTokenHash(cleanWord.substring(0, len)));
+                hashes.add(hashCleanToken(cleanWord.substring(0, len)));
             }
         }
         return hashes;
