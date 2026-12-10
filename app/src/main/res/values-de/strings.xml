@@ -147,6 +147,8 @@
 <string name="rule_title_format">Regel: %s</string>
 <string name="enable_custom_filter_title">Benutzerdefinierte Filterregel aktivieren</string>
 <string name="enable_custom_filter_desc">Unten stehende Schlüsselwort- und Regex-Filter auf diese App anwenden.</string>
+<string name="disable_capture_title">Aufzeichnung für diese App deaktivieren</string>
+<string name="disable_capture_desc">Alle Benachrichtigungen dieser App nicht mehr aufzeichnen. Solange dies aktiviert ist, werden Schlüsselwortfilter ignoriert.</string>
 <string name="dialog_app_action_title">App-Optionen</string>
 <string name="dialog_app_action_history">Benachrichtigungsverlauf anzeigen</string>
 <string name="dialog_app_action_rules">Protokollierungsregeln konfigurieren</string>

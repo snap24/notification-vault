@@ -147,6 +147,8 @@
 <string name="rule_title_format">Règle : %s</string>
 <string name="enable_custom_filter_title">Activer la règle de filtrage personnalisée</string>
 <string name="enable_custom_filter_desc">Appliquer des filtres de mots-clés et d\'expressions régulières ci-dessous à cette application.</string>
+<string name="disable_capture_title">Désactiver la capture pour cette application</string>
+<string name="disable_capture_desc">Arrêter l\'enregistrement de toutes les notifications de cette application. Les filtres de mots-clés sont ignorés lorsque cette option est activée.</string>
 <string name="dialog_app_action_title">Options de l\'application</string>
 <string name="dialog_app_action_history">Afficher l\'historique des notifications</string>
 <string name="dialog_app_action_rules">Configurer les règles d\'enregistrement</string>

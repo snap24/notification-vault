@@ -147,6 +147,8 @@
 <string name="rule_title_format">Aturan: %s</string>
 <string name="enable_custom_filter_title">Aktifkan Aturan Filter Khusus</string>
 <string name="enable_custom_filter_desc">Terapkan filter kata kunci dan regex berikut untuk aplikasi ini.</string>
+<string name="disable_capture_title">Nonaktifkan Tangkapan untuk Aplikasi Ini</string>
+<string name="disable_capture_desc">Hentikan perekaman semua notifikasi dari aplikasi ini. Filter kata kunci diabaikan selama opsi ini aktif.</string>
 <string name="dialog_app_action_title">Opsi Aplikasi</string>
 <string name="dialog_app_action_history">Lihat Riwayat Notifikasi</string>
 <string name="dialog_app_action_rules">Konfigurasi Aturan Pencatatan</string>

@@ -147,6 +147,8 @@
 <string name="rule_title_format">القاعدة: %s</string>
 <string name="enable_custom_filter_title">تفعيل قاعدة فلترة مخصصة</string>
 <string name="enable_custom_filter_desc">تطبيق فلاتر الكلمات المفتاحية والتعبيرات النمطية أدناه على هذا التطبيق.</string>
+<string name="disable_capture_title">تعطيل الالتقاط لهذا التطبيق</string>
+<string name="disable_capture_desc">إيقاف تسجيل جميع الإشعارات من هذا التطبيق. يتم تجاهل فلاتر الكلمات المفتاحية أثناء تفعيل هذا الخيار.</string>
 <string name="dialog_app_action_title">خيارات التطبيق</string>
 <string name="dialog_app_action_history">عرض سجل الإشعارات</string>
 <string name="dialog_app_action_rules">تكوين قواعد التسجيل</string>

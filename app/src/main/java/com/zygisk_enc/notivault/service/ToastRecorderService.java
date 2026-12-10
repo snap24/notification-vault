@@ -3,14 +3,18 @@ package com.zygisk_enc.notivault.service;
 import android.accessibilityservice.AccessibilityService;
 import android.view.accessibility.AccessibilityEvent;
 import com.zygisk_enc.notivault.database.AppDatabase;
+import com.zygisk_enc.notivault.database.AppRuleEntity;
 import com.zygisk_enc.notivault.database.ToastEntity;
+import com.zygisk_enc.notivault.util.AppRuleDecision;
 import com.zygisk_enc.notivault.util.EncryptionHelper;
+import com.zygisk_enc.notivault.util.PreferenceUtil;
 
 public class ToastRecorderService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
+        if (!PreferenceUtil.isCaptureEnabled(this)) return;
 
         if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             CharSequence className = event.getClassName();
@@ -40,6 +44,15 @@ public class ToastRecorderService extends AccessibilityService {
         com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
             try {
                 AppDatabase db = AppDatabase.getInstance(this);
+
+                // App Capture Rules apply to toasts too - no DB row (or dedup
+                // update) is written for an app the user switched off.
+                AppRuleEntity rule = db.appRuleDao().getRuleSync(packageName);
+                if (rule != null && AppRuleDecision.shouldSkip(rule.blockAll, rule.isRuleEnabled,
+                        rule.blockKeywords, rule.allowKeywords, text)) {
+                    return;
+                }
+
                 long now = System.currentTimeMillis();
                 ToastEntity lastToast = db.toastDao().getLatestToastSync();
                 boolean pkgMatches = lastToast != null && packageName != null && packageName.equals(lastToast.packageName);
