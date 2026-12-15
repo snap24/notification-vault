@@ -1,0 +1,7 @@
+- Compact FTS4 search & migration cutting DB size bloat
+- Liquid-Glass UI, unified frosted blur & Android Predictive Back
+- Multi-profile switcher/redaction orb & View/Hide privacy toggles
+- Capture/Rules sub-pages & per-app duplicate stacking controls
+- Encrypted Media Gallery, persistent uninstalled app icons & Stats upgrade
+- Multi-date calendars & single-file scheduled backups
+- Fixed bulk clears, work-profile images, app rules, CPU & Keystore reinstall crash

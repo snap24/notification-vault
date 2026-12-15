@@ -1,14 +1,16 @@
-Notification Vault is a secure, open-source notification logger designed for high security and 100% offline privacy. It intercepts, encrypts, and indexes notifications and toast messages locally, ensuring your personal data never leaves your device.
+Notification Vault is an offline, encrypted, open-source Android notification and toast history manager. It captures, encrypts, and organizes your alerts locally with zero internet permissions so your personal data never leaves your device.
 
 Key Features:
-- Complete Privacy: Operates entirely offline with zero internet permissions. No ads, no tracking.
-- On-Device AES-256-GCM Encryption: Secures notification strings and media attachments at rest.
-- Biometric App Lock: Enforces fingerprint, face unlock, or device credentials directly on app pauses and resumes.
-- Easy Cloud Sync: Perform automated scheduled or manual encrypted backups to your preferred cloud providers (Google Drive, Nextcloud, etc.).
-- Quick Settings (QS) Tile: Quickly toggle notification recording on/off directly from your phone's notification panel.
-- Toast Message Recorder: Records system-wide toast notifications using accessibility services.
-- Notification Image Capture: Automatically logs, encrypts, and previews image attachments from chats and alerts.
-- App Rules & Keyword Filters: Block specific apps or filter records using allow/block keyword lists.
-- Encrypted Backups: Securely export and import your database with optional media ZIP compression.
-- Advanced Statistics: View logging frequency trends and hourly charts on a modern dashboard.
-- Amoled Pitch Black Mode: Save battery and enjoy a gorgeous Material 3 design.
+- Complete Offline Privacy: Zero internet permission, zero ads, and zero telemetry.
+- SQLCipher 256-Bit & FTS4 Compaction: Hardware-backed Keystore encryption across the entire database with compact, fast multi-word FTS4 search.
+- Liquid-Glass UI & Predictive Back: Frosted glass cards and dialogs with Android 12+ blur, Day & AMOLED Pitch Black themes, 5 accent palettes, and Android Predictive Back gestures.
+- Multi-Profile Support & Redaction Mode: Filter or switch between Personal, Work, Clone, and Private profiles, and conceal sensitive previews with View/Hide redaction toggles across logs, bundles, toasts, and widgets.
+- Capture & Rules Controls: Dedicated Capture and Rules settings with per-app toggles, keyword allow/block filters, extended metadata filter chips, optional bundling, and per-app duplicate counter stacking controls.
+- Encrypted Media Vault & Gallery: Saves and encrypts notification photos at rest (including Work-profile image fallbacks) with a per-app photo grid, zoomable viewer, and batch export or wipe tools.
+- Multi-Date Calendar & Smart Auto-Delete: Filter or clear logs and toasts across single, multiple separate, or contiguous dates, with global/per-app auto-delete rules and starred log preservation.
+- Interactive Analytics: Track hourly and daily/monthly trends, period deltas, day-of-week patterns, Personal/Work splits, repeat-noise savings, and vault storage metrics.
+- Persistent App Icons: Caches app icons locally so historical logs keep their original icons even after an app is uninstalled.
+- Encrypted Backups & Scheduled Sync: Export/import password-encrypted .vault backups (merges without duplicates), or schedule automatic SAF folder backups with timestamped snapshots or single-file updates.
+- Biometric App Lock & Screen Shield: Locks with biometrics/PIN, clears in-memory caches when locked, blocks screenshots with FLAG_SECURE, and shields Recents previews.
+- Toast Recorder, QS Tile & Widgets: Optional accessibility toast logger, Quick Settings tile, persistent Quick Access shortcut, and home screen widgets.
+- 15 Languages: Full translation coverage across English and 14 additional locales.
