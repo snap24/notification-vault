@@ -10,17 +10,15 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.RadioButton;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.chip.Chip;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 import com.zygisk_enc.notivault.util.AppExecutor;
@@ -35,16 +33,19 @@ import java.util.Map;
 public class AutoDeleteRulesActivity extends BaseActivity {
 
     private MaterialToolbar toolbar;
+    private AppBarLayout appBarAutoDelete;
     private MaterialButton btnChangeGlobalRule;
     private TextInputEditText etSearch;
     private TextView tvAppsCountBadge;
     private ChipGroup chipGroupFilters;
+    private com.google.android.material.chip.Chip chipWork;
     private RecyclerView rvApps;
     private View layoutLoading;
     private View layoutEmptyState;
 
     private final List<AutoDeleteDialogHelper.AppItem> userAppItems = new ArrayList<>();
     private final List<AutoDeleteDialogHelper.AppItem> systemAppItems = new ArrayList<>();
+    private final List<AutoDeleteDialogHelper.AppItem> workAppItems = new ArrayList<>();
     private final Map<String, Integer> appRules = new HashMap<>();
     private int globalDays = 0;
     private UnifiedAutoDeleteAdapter adapter;
@@ -57,13 +58,37 @@ public class AutoDeleteRulesActivity extends BaseActivity {
         toolbar = findViewById(R.id.toolbar_auto_delete);
         toolbar.setNavigationOnClickListener(v -> finish());
 
+        appBarAutoDelete = findViewById(R.id.app_bar_auto_delete);
         btnChangeGlobalRule = findViewById(R.id.btn_change_global_rule);
         etSearch = findViewById(R.id.et_search_apps);
         tvAppsCountBadge = findViewById(R.id.tv_apps_count_badge);
         chipGroupFilters = findViewById(R.id.chip_group_filters);
+        chipWork = findViewById(R.id.chip_work);
         rvApps = findViewById(R.id.rv_apps_list);
         layoutLoading = findViewById(R.id.layout_loading);
         layoutEmptyState = findViewById(R.id.layout_empty_state);
+
+        if (appBarAutoDelete != null) {
+            appBarAutoDelete.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if ((b - t) != (ob - ot)) {
+                    int headerHeight = Math.max(0, b - t);
+                    if (layoutEmptyState != null) {
+                        layoutEmptyState.setPadding(
+                                layoutEmptyState.getPaddingLeft(),
+                                layoutEmptyState.getPaddingTop(),
+                                layoutEmptyState.getPaddingRight(),
+                                headerHeight);
+                    }
+                    if (layoutLoading != null) {
+                        layoutLoading.setPadding(
+                                layoutLoading.getPaddingLeft(),
+                                layoutLoading.getPaddingTop(),
+                                layoutLoading.getPaddingRight(),
+                                headerHeight);
+                    }
+                }
+            });
+        }
 
         if (btnChangeGlobalRule != null) {
             btnChangeGlobalRule.setOnClickListener(v -> showGlobalRetentionBottomSheet());
@@ -76,14 +101,19 @@ public class AutoDeleteRulesActivity extends BaseActivity {
 
         updateGlobalRetentionButton(globalDays);
 
-        adapter = new UnifiedAutoDeleteAdapter(this, userAppItems, systemAppItems, appRules, () -> globalDays);
+        adapter = new UnifiedAutoDeleteAdapter(this, userAppItems, systemAppItems, workAppItems, appRules, () -> globalDays);
         rvApps.setAdapter(adapter);
 
         chipGroupFilters.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (appBarAutoDelete != null) {
+                appBarAutoDelete.setExpanded(true, true);
+            }
             if (checkedIds.contains(R.id.chip_customized)) {
                 adapter.setFilterMode(UnifiedAutoDeleteAdapter.MODE_CUSTOMIZED);
             } else if (checkedIds.contains(R.id.chip_system)) {
                 adapter.setFilterMode(UnifiedAutoDeleteAdapter.MODE_SYSTEM);
+            } else if (checkedIds.contains(R.id.chip_work)) {
+                adapter.setFilterMode(UnifiedAutoDeleteAdapter.MODE_WORK);
             } else if (checkedIds.contains(R.id.chip_all)) {
                 adapter.setFilterMode(UnifiedAutoDeleteAdapter.MODE_ALL);
             } else {
@@ -106,126 +136,49 @@ public class AutoDeleteRulesActivity extends BaseActivity {
     }
 
     private void showGlobalRetentionBottomSheet() {
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View sheetView = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_app_rule_selector, null);
-        dialog.setContentView(sheetView);
-
-        ImageView ivIcon = sheetView.findViewById(R.id.bs_iv_app_icon);
-        TextView tvName = sheetView.findViewById(R.id.bs_tv_app_name);
-        TextView tvPkg = sheetView.findViewById(R.id.bs_tv_package_name);
-        RecyclerView rvOptions = sheetView.findViewById(R.id.bs_rv_rule_options);
-
-        tvName.setText(R.string.global_auto_delete_section);
-        tvPkg.setText(R.string.global_auto_delete_section_desc);
-        ivIcon.setImageResource(R.drawable.ic_delete_sweep);
-
-        List<RuleOptionItem> options = new ArrayList<>();
-        options.add(new RuleOptionItem(0, getString(R.string.never), "Never delete notifications automatically", R.drawable.ic_lock, globalDays == 0));
-        options.add(new RuleOptionItem(1, "1 Day", "Delete notifications older than 24 hours", R.drawable.ic_delete_sweep, globalDays == 1));
-        options.add(new RuleOptionItem(3, "3 Days", "Delete notifications older than 3 days", R.drawable.ic_delete_sweep, globalDays == 3));
-        options.add(new RuleOptionItem(7, "7 Days (Recommended)", "Delete notifications older than 1 week", R.drawable.ic_delete_sweep, globalDays == 7));
-        options.add(new RuleOptionItem(14, "14 Days", "Delete notifications older than 2 weeks", R.drawable.ic_delete_sweep, globalDays == 14));
-        options.add(new RuleOptionItem(30, "30 Days", "Delete notifications older than 1 month", R.drawable.ic_delete_sweep, globalDays == 30));
-        options.add(new RuleOptionItem(90, "90 Days", "Delete notifications older than 3 months", R.drawable.ic_delete_sweep, globalDays == 90));
-        boolean isCustom = globalDays > 0 && globalDays != 1 && globalDays != 3 && globalDays != 7 && globalDays != 14 && globalDays != 30 && globalDays != 90;
-        String customTitle = isCustom ? globalDays + " Days (Custom)" : getString(R.string.retention_custom_days);
-        options.add(new RuleOptionItem(999, customTitle, "Specify custom retention duration in days", R.drawable.ic_rules, isCustom));
-
-        RuleOptionAdapter optionAdapter = new RuleOptionAdapter(options, selectedOption -> {
-            dialog.dismiss();
-            if (selectedOption.id == 999) {
-                AutoDeleteDialogHelper.showCustomDaysDialog(this, globalDays, days -> {
-                    globalDays = days;
-                    PreferenceUtil.setGlobalAutoDeleteDays(this, days);
-                    updateGlobalRetentionButton(days);
-                    adapter.notifyDataSetChanged();
-                });
-            } else {
-                globalDays = selectedOption.id;
-                PreferenceUtil.setGlobalAutoDeleteDays(this, selectedOption.id);
-                updateGlobalRetentionButton(selectedOption.id);
-                adapter.notifyDataSetChanged();
-            }
+        AutoDeleteDialogHelper.showGlobalRetentionSheet(this, globalDays, days -> {
+            globalDays = days;
+            PreferenceUtil.setGlobalAutoDeleteDays(this, days);
+            updateGlobalRetentionButton(days);
+            adapter.notifyDataSetChanged();
         });
-
-        rvOptions.setLayoutManager(new LinearLayoutManager(this));
-        rvOptions.setAdapter(optionAdapter);
-
-        dialog.show();
     }
 
     public void showAppRetentionBottomSheet(AutoDeleteDialogHelper.AppItem item) {
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View sheetView = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_app_rule_selector, null);
-        dialog.setContentView(sheetView);
-
-        ImageView ivIcon = sheetView.findViewById(R.id.bs_iv_app_icon);
-        TextView tvName = sheetView.findViewById(R.id.bs_tv_app_name);
-        TextView tvPkg = sheetView.findViewById(R.id.bs_tv_package_name);
-        RecyclerView rvOptions = sheetView.findViewById(R.id.bs_rv_rule_options);
-
-        tvName.setText(item.appName);
-        tvPkg.setText(item.packageName + (item.isSystem ? " • System App" : " • User App"));
-        com.zygisk_enc.notivault.util.AppIconLoader.getInstance(this).loadInto(
-                ivIcon, item.packageName, android.R.drawable.sym_def_app_icon);
-
-        int currentGlobalDays = globalDays;
-        String globalLabel = currentGlobalDays == 0 ? getString(R.string.chip_rule_never_delete) : currentGlobalDays + "d";
-
-        Integer currentRule = appRules.get(item.packageName);
-
-        List<RuleOptionItem> options = new ArrayList<>();
-        options.add(new RuleOptionItem(0, getString(R.string.retention_use_global_default, globalLabel), "Follows global system retention policy", R.drawable.ic_clock, currentRule == null));
-        options.add(new RuleOptionItem(1, getString(R.string.retention_after_1_day_otp), "Delete daily, best for verification codes", R.drawable.ic_delete_sweep, currentRule != null && currentRule == 1));
-        options.add(new RuleOptionItem(3, getString(R.string.retention_after_x_days, 3), "Delete notifications older than 3 days", R.drawable.ic_delete_sweep, currentRule != null && currentRule == 3));
-        options.add(new RuleOptionItem(7, getString(R.string.retention_after_x_days, 7), "Delete notifications older than 1 week", R.drawable.ic_delete_sweep, currentRule != null && currentRule == 7));
-        options.add(new RuleOptionItem(14, getString(R.string.retention_after_x_days, 14), "Delete notifications older than 2 weeks", R.drawable.ic_delete_sweep, currentRule != null && currentRule == 14));
-        options.add(new RuleOptionItem(30, getString(R.string.retention_after_x_days, 30), "Delete notifications older than 1 month", R.drawable.ic_delete_sweep, currentRule != null && currentRule == 30));
-        options.add(new RuleOptionItem(-1, getString(R.string.retention_never_delete), "Protect all notifications from auto-deletion", R.drawable.ic_lock, currentRule != null && currentRule == -1));
-        boolean isCustom = currentRule != null && currentRule > 0 && currentRule != 1 && currentRule != 3 && currentRule != 7 && currentRule != 14 && currentRule != 30;
-        String customTitle = isCustom ? getString(R.string.retention_after_x_days, currentRule) + " (Custom)" : getString(R.string.retention_custom_days);
-        options.add(new RuleOptionItem(999, customTitle, "Specify custom retention duration in days", R.drawable.ic_rules, isCustom));
-
-        RuleOptionAdapter optionAdapter = new RuleOptionAdapter(options, selectedOption -> {
-            dialog.dismiss();
-            if (selectedOption.id == 0) {
-                appRules.remove(item.packageName);
-                PreferenceUtil.setAppAutoDeleteRule(this, item.packageName, null);
-            } else if (selectedOption.id == 999) {
-                int currentCustom = (currentRule != null && currentRule > 0) ? currentRule : 7;
-                AutoDeleteDialogHelper.showCustomDaysDialog(this, currentCustom, days -> {
-                    int saveVal = days <= 0 ? -1 : days;
-                    appRules.put(item.packageName, saveVal);
-                    PreferenceUtil.setAppAutoDeleteRule(this, item.packageName, saveVal);
+        String ruleKey = PreferenceUtil.makeAutoDeleteRuleKey(item.packageName, item.userId);
+        String profileOrType = getString(item.isWorkProfile
+                ? R.string.badge_work
+                : (item.isSystem ? R.string.badge_system : R.string.filter_user_apps));
+        String subtitle = item.packageName + " • " + profileOrType;
+        AutoDeleteDialogHelper.showAppRetentionSheet(
+                this,
+                item.packageName,
+                item.userId,
+                item.appName,
+                subtitle,
+                globalDays,
+                appRules.get(ruleKey),
+                newRule -> {
+                    if (newRule == null) {
+                        appRules.remove(ruleKey);
+                        PreferenceUtil.setAppAutoDeleteRule(this, item.packageName, item.userId, null);
+                    } else {
+                        appRules.put(ruleKey, newRule);
+                        PreferenceUtil.setAppAutoDeleteRule(this, item.packageName, item.userId, newRule);
+                    }
                     adapter.notifyDataSetChanged();
                     updateEmptyStateAndCount();
-                });
-                return;
-            } else {
-                appRules.put(item.packageName, selectedOption.id);
-                PreferenceUtil.setAppAutoDeleteRule(this, item.packageName, selectedOption.id);
-            }
-            adapter.notifyDataSetChanged();
-            updateEmptyStateAndCount();
-        });
-
-        rvOptions.setLayoutManager(new LinearLayoutManager(this));
-        rvOptions.setAdapter(optionAdapter);
-
-        dialog.show();
+                }
+        );
     }
 
     private void updateGlobalRetentionButton(int days) {
         if (btnChangeGlobalRule != null) {
-            String label;
             if (days == 0) {
-                label = getString(R.string.never);
-            } else if (days == 1) {
-                label = "1 Day";
+                btnChangeGlobalRule.setText(R.string.auto_delete_global_pill_never);
             } else {
-                label = days + " Days";
+                btnChangeGlobalRule.setText(getString(R.string.auto_delete_global_pill_days, days));
             }
-            btnChangeGlobalRule.setText(label + " ▾");
         }
     }
 
@@ -246,60 +199,62 @@ public class AutoDeleteRulesActivity extends BaseActivity {
     }
 
     private void loadAppsData() {
-        PackageManager pm = getPackageManager();
-        AppExecutor.execute(() -> {
-            List<ApplicationInfo> installedApps = pm.getInstalledApplications(0);
-            List<AutoDeleteDialogHelper.AppItem> userList = new ArrayList<>();
-            List<AutoDeleteDialogHelper.AppItem> systemList = new ArrayList<>();
+        com.zygisk_enc.notivault.util.InstalledAppsRepository.getInstance(this).loadApps(snapshot -> {
+            if (isFinishing() || isDestroyed()) return;
 
-            for (ApplicationInfo info : installedApps) {
-                if (info.packageName.equals(getPackageName())) {
-                    continue;
-                }
-                boolean isSystem = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0
-                        || (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
-
+            userAppItems.clear();
+            for (com.zygisk_enc.notivault.util.InstalledAppsRepository.InstalledAppEntry entry : snapshot.personalUserApps) {
                 AutoDeleteDialogHelper.AppItem item = new AutoDeleteDialogHelper.AppItem();
-                item.packageName = info.packageName;
-                try {
-                    CharSequence label = info.loadLabel(pm);
-                    item.appName = label != null ? label.toString() : info.packageName;
-                } catch (Exception e) {
-                    item.appName = info.packageName;
-                }
-                item.isSystem = isSystem;
+                item.packageName = entry.packageName;
+                item.appName = entry.appName;
+                item.isSystem = false;
+                userAppItems.add(item);
+            }
 
-                if (isSystem) {
-                    systemList.add(item);
+            systemAppItems.clear();
+            for (com.zygisk_enc.notivault.util.InstalledAppsRepository.InstalledAppEntry entry : snapshot.personalSystemApps) {
+                AutoDeleteDialogHelper.AppItem item = new AutoDeleteDialogHelper.AppItem();
+                item.packageName = entry.packageName;
+                item.appName = entry.appName;
+                item.isSystem = true;
+                systemAppItems.add(item);
+            }
+
+            workAppItems.clear();
+            for (com.zygisk_enc.notivault.util.InstalledAppsRepository.InstalledAppEntry entry : snapshot.workApps) {
+                AutoDeleteDialogHelper.AppItem item = new AutoDeleteDialogHelper.AppItem();
+                item.packageName = entry.packageName;
+                item.appName = entry.appName;
+                item.isSystem = entry.isSystem;
+                item.isWorkProfile = true;
+                item.userId = entry.userId;
+                workAppItems.add(item);
+            }
+
+            if (chipWork != null) {
+                if (!workAppItems.isEmpty()) {
+                    chipWork.setVisibility(View.VISIBLE);
                 } else {
-                    userList.add(item);
+                    chipWork.setVisibility(View.GONE);
+                    if (chipWork.isChecked()) {
+                        chipGroupFilters.check(R.id.chip_user);
+                    }
                 }
             }
 
-            Collections.sort(userList, (a, b) -> a.appName.compareToIgnoreCase(b.appName));
-            Collections.sort(systemList, (a, b) -> a.appName.compareToIgnoreCase(b.appName));
-
-            runOnUiThread(() -> {
-                userAppItems.clear();
-                userAppItems.addAll(userList);
-                systemAppItems.clear();
-                systemAppItems.addAll(systemList);
-                if (layoutLoading != null) {
-                    layoutLoading.animate().alpha(0f).setDuration(180).withEndAction(() -> {
-                        if (layoutLoading != null) layoutLoading.setVisibility(View.GONE);
-                    }).start();
-                }
-                adapter.refreshDisplayList();
-                adapter.notifyDataSetChanged();
-                updateEmptyStateAndCount();
-            });
+            if (layoutLoading != null) {
+                layoutLoading.animate().cancel();
+                layoutLoading.setVisibility(View.GONE);
+            }
+            adapter.refreshDisplayList();
+            adapter.notifyDataSetChanged();
+            updateEmptyStateAndCount();
         });
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        com.zygisk_enc.notivault.util.AppIconLoader.getInstance(this).clearCache();
     }
 
     static class UnifiedAutoDeleteAdapter extends RecyclerView.Adapter<UnifiedAutoDeleteAdapter.ViewHolder> {
@@ -308,11 +263,12 @@ public class AutoDeleteRulesActivity extends BaseActivity {
         public static final int MODE_CUSTOMIZED = 1;
         public static final int MODE_SYSTEM = 2;
         public static final int MODE_ALL = 3;
+        public static final int MODE_WORK = 4;
 
         private final Context context;
-        private final PackageManager pm;
         private final List<AutoDeleteDialogHelper.AppItem> userApps;
         private final List<AutoDeleteDialogHelper.AppItem> systemApps;
+        private final List<AutoDeleteDialogHelper.AppItem> workApps;
         private final Map<String, Integer> appRules;
         private final AutoDeleteDialogHelper.GlobalDaysProvider globalDaysProvider;
         private final List<AutoDeleteDialogHelper.AppItem> displayList = new ArrayList<>();
@@ -321,11 +277,12 @@ public class AutoDeleteRulesActivity extends BaseActivity {
 
         UnifiedAutoDeleteAdapter(Context context, List<AutoDeleteDialogHelper.AppItem> userApps,
                                  List<AutoDeleteDialogHelper.AppItem> systemApps,
+                                 List<AutoDeleteDialogHelper.AppItem> workApps,
                                  Map<String, Integer> appRules, AutoDeleteDialogHelper.GlobalDaysProvider globalDaysProvider) {
             this.context = context;
-            this.pm = context.getPackageManager();
             this.userApps = userApps;
             this.systemApps = systemApps;
+            this.workApps = workApps;
             this.appRules = appRules;
             this.globalDaysProvider = globalDaysProvider;
             refreshDisplayList();
@@ -341,7 +298,7 @@ public class AutoDeleteRulesActivity extends BaseActivity {
         }
 
         void setSearchQuery(String query) {
-            this.searchQuery = query != null ? query.trim().toLowerCase() : "";
+            this.searchQuery = query != null ? query.trim().toLowerCase(java.util.Locale.getDefault()) : "";
             refreshDisplayList();
             notifyDataSetChanged();
             if (context instanceof AutoDeleteRulesActivity) {
@@ -356,23 +313,44 @@ public class AutoDeleteRulesActivity extends BaseActivity {
                 source.addAll(userApps);
             } else if (filterMode == MODE_CUSTOMIZED) {
                 for (AutoDeleteDialogHelper.AppItem item : userApps) {
-                    if (appRules.containsKey(item.packageName)) source.add(item);
+                    if (appRules.containsKey(PreferenceUtil.makeAutoDeleteRuleKey(item.packageName, item.userId))) {
+                        source.add(item);
+                    }
                 }
                 for (AutoDeleteDialogHelper.AppItem item : systemApps) {
-                    if (appRules.containsKey(item.packageName)) source.add(item);
+                    if (appRules.containsKey(PreferenceUtil.makeAutoDeleteRuleKey(item.packageName, item.userId))) {
+                        source.add(item);
+                    }
                 }
+                for (AutoDeleteDialogHelper.AppItem item : workApps) {
+                    if (appRules.containsKey(PreferenceUtil.makeAutoDeleteRuleKey(item.packageName, item.userId))) {
+                        source.add(item);
+                    }
+                }
+                source.sort((a, b) -> {
+                    int cmp = a.appName.compareToIgnoreCase(b.appName);
+                    return cmp != 0 ? cmp : Boolean.compare(a.isWorkProfile, b.isWorkProfile);
+                });
             } else if (filterMode == MODE_SYSTEM) {
                 source.addAll(systemApps);
+            } else if (filterMode == MODE_WORK) {
+                source.addAll(workApps);
             } else {
                 source.addAll(userApps);
                 source.addAll(systemApps);
+                source.addAll(workApps);
+                source.sort((a, b) -> {
+                    int cmp = a.appName.compareToIgnoreCase(b.appName);
+                    return cmp != 0 ? cmp : Boolean.compare(a.isWorkProfile, b.isWorkProfile);
+                });
             }
 
             if (searchQuery.isEmpty()) {
                 displayList.addAll(source);
             } else {
+                java.util.Locale locale = java.util.Locale.getDefault();
                 for (AutoDeleteDialogHelper.AppItem item : source) {
-                    if (item.appName.toLowerCase().contains(searchQuery) || item.packageName.toLowerCase().contains(searchQuery)) {
+                    if (item.appName.toLowerCase(locale).contains(searchQuery) || item.packageName.toLowerCase(locale).contains(searchQuery)) {
                         displayList.add(item);
                     }
                 }
@@ -390,41 +368,15 @@ public class AutoDeleteRulesActivity extends BaseActivity {
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             AutoDeleteDialogHelper.AppItem item = displayList.get(position);
             holder.tvAppName.setText(item.appName);
-            holder.tvPackageName.setText(item.packageName + (item.isSystem ? " • System" : ""));
-
-            Integer rule = appRules.get(item.packageName);
-            int globalDays = globalDaysProvider.getGlobalDays();
-            String globalLabel = globalDays == 0 ? context.getString(R.string.chip_rule_never_delete) : globalDays + "d";
-
-            android.util.TypedValue typedValue = new android.util.TypedValue();
-            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, typedValue, true);
-            int primaryContainer = typedValue.data;
-            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnPrimaryContainer, typedValue, true);
-            int onPrimaryContainer = typedValue.data;
-            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, typedValue, true);
-            int surfaceContainerHigh = typedValue.data;
-            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true);
-            int onSurfaceVariant = typedValue.data;
-
-            if (rule == null) {
-                holder.tvRuleLabel.setText(context.getString(R.string.chip_rule_global_format, globalLabel));
-                holder.ivRuleIcon.setImageResource(R.drawable.ic_clock);
-                holder.cardRuleBadge.setCardBackgroundColor(surfaceContainerHigh);
-                holder.tvRuleLabel.setTextColor(onSurfaceVariant);
-                holder.ivRuleIcon.setColorFilter(onSurfaceVariant);
-            } else if (rule == -1) {
-                holder.tvRuleLabel.setText(R.string.chip_rule_never_delete);
-                holder.ivRuleIcon.setImageResource(R.drawable.ic_lock);
-                holder.cardRuleBadge.setCardBackgroundColor(primaryContainer);
-                holder.tvRuleLabel.setTextColor(onPrimaryContainer);
-                holder.ivRuleIcon.setColorFilter(onPrimaryContainer);
-            } else {
-                holder.tvRuleLabel.setText(rule == 1 ? context.getString(R.string.retention_after_1_day) : context.getString(R.string.retention_after_x_days, rule));
-                holder.ivRuleIcon.setImageResource(R.drawable.ic_delete_sweep);
-                holder.cardRuleBadge.setCardBackgroundColor(primaryContainer);
-                holder.tvRuleLabel.setTextColor(onPrimaryContainer);
-                holder.ivRuleIcon.setColorFilter(onPrimaryContainer);
+            holder.tvSystemBadge.setVisibility(item.isSystem && !item.isWorkProfile && filterMode != MODE_SYSTEM ? View.VISIBLE : View.GONE);
+            if (holder.tvWorkBadge != null) {
+                holder.tvWorkBadge.setVisibility(item.isWorkProfile && filterMode != MODE_WORK ? View.VISIBLE : View.GONE);
             }
+
+            String ruleKey = PreferenceUtil.makeAutoDeleteRuleKey(item.packageName, item.userId);
+            Integer rule = appRules.get(ruleKey);
+            AutoDeleteDialogHelper.bindRetentionBadge(
+                    context, holder.cardRuleBadge, holder.tvRuleLabel, rule, globalDaysProvider.getGlobalDays());
 
             holder.itemView.setOnClickListener(v -> {
                 if (context instanceof AutoDeleteRulesActivity) {
@@ -433,7 +385,7 @@ public class AutoDeleteRulesActivity extends BaseActivity {
             });
 
             com.zygisk_enc.notivault.util.AppIconLoader.getInstance(context).loadInto(
-                    holder.ivAppIcon, item.packageName, android.R.drawable.sym_def_app_icon);
+                    holder.ivAppIcon, item.packageName, item.userId, android.R.drawable.sym_def_app_icon);
         }
 
         @Override
@@ -442,12 +394,12 @@ public class AutoDeleteRulesActivity extends BaseActivity {
         }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
-            final com.google.android.material.card.MaterialCardView cardAppItem;
+            final MaterialCardView cardAppItem;
             final ImageView ivAppIcon;
             final TextView tvAppName;
-            final TextView tvPackageName;
-            final com.google.android.material.card.MaterialCardView cardRuleBadge;
-            final ImageView ivRuleIcon;
+            final TextView tvWorkBadge;
+            final TextView tvSystemBadge;
+            final MaterialCardView cardRuleBadge;
             final TextView tvRuleLabel;
 
             ViewHolder(@NonNull View itemView) {
@@ -455,98 +407,10 @@ public class AutoDeleteRulesActivity extends BaseActivity {
                 cardAppItem = itemView.findViewById(R.id.card_app_item);
                 ivAppIcon = itemView.findViewById(R.id.iv_app_icon);
                 tvAppName = itemView.findViewById(R.id.tv_app_name);
-                tvPackageName = itemView.findViewById(R.id.tv_package_name);
+                tvWorkBadge = itemView.findViewById(R.id.tv_work_badge);
+                tvSystemBadge = itemView.findViewById(R.id.tv_system_badge);
                 cardRuleBadge = itemView.findViewById(R.id.card_rule_badge);
-                ivRuleIcon = itemView.findViewById(R.id.iv_rule_icon);
                 tvRuleLabel = itemView.findViewById(R.id.tv_rule_label);
-            }
-        }
-    }
-
-    public static class RuleOptionItem {
-        public final int id;
-        public final String title;
-        public final String subtitle;
-        public final int iconRes;
-        public final boolean isSelected;
-
-        public RuleOptionItem(int id, String title, String subtitle, int iconRes, boolean isSelected) {
-            this.id = id;
-            this.title = title;
-            this.subtitle = subtitle;
-            this.iconRes = iconRes;
-            this.isSelected = isSelected;
-        }
-    }
-
-    public static class RuleOptionAdapter extends RecyclerView.Adapter<RuleOptionAdapter.ViewHolder> {
-        private final List<RuleOptionItem> items;
-        private final OnOptionSelectedListener listener;
-
-        public interface OnOptionSelectedListener {
-            void onSelected(RuleOptionItem item);
-        }
-
-        public RuleOptionAdapter(List<RuleOptionItem> items, OnOptionSelectedListener listener) {
-            this.items = items;
-            this.listener = listener;
-        }
-
-        @NonNull
-        @Override
-        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_retention_rule_option, parent, false);
-            return new ViewHolder(v);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            RuleOptionItem item = items.get(position);
-            holder.tvTitle.setText(item.title);
-            holder.tvSubtitle.setText(item.subtitle);
-            holder.ivIcon.setImageResource(item.iconRes);
-            holder.rbSelected.setChecked(item.isSelected);
-
-            Context context = holder.itemView.getContext();
-            android.util.TypedValue typedValue = new android.util.TypedValue();
-            if (item.isSelected) {
-                context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, typedValue, true);
-                holder.cardOption.setCardBackgroundColor(typedValue.data);
-                context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimary, typedValue, true);
-                holder.cardOption.setStrokeColor(typedValue.data);
-                holder.cardOption.setStrokeWidth(Math.round(1.5f * context.getResources().getDisplayMetrics().density));
-            } else {
-                context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerLow, typedValue, true);
-                holder.cardOption.setCardBackgroundColor(typedValue.data);
-                context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOutlineVariant, typedValue, true);
-                holder.cardOption.setStrokeColor(typedValue.data);
-                holder.cardOption.setStrokeWidth(Math.round(1f * context.getResources().getDisplayMetrics().density));
-            }
-
-            holder.itemView.setOnClickListener(v -> {
-                if (listener != null) listener.onSelected(item);
-            });
-        }
-
-        @Override
-        public int getItemCount() {
-            return items.size();
-        }
-
-        static class ViewHolder extends RecyclerView.ViewHolder {
-            final com.google.android.material.card.MaterialCardView cardOption;
-            final ImageView ivIcon;
-            final TextView tvTitle;
-            final TextView tvSubtitle;
-            final RadioButton rbSelected;
-
-            ViewHolder(@NonNull View itemView) {
-                super(itemView);
-                cardOption = itemView.findViewById(R.id.card_option);
-                ivIcon = itemView.findViewById(R.id.iv_option_icon);
-                tvTitle = itemView.findViewById(R.id.tv_option_title);
-                tvSubtitle = itemView.findViewById(R.id.tv_option_subtitle);
-                rbSelected = itemView.findViewById(R.id.rb_selected);
             }
         }
     }

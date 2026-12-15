@@ -1,5 +1,6 @@
 package com.zygisk_enc.notivault;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -7,7 +8,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.zygisk_enc.notivault.database.AppDatabase;
 import com.zygisk_enc.notivault.util.AppExecutor;
@@ -27,6 +27,7 @@ public class EncryptionSettingsActivity extends BaseActivity {
     private TextView tvTotalToastsValue;
     private TextView tvDbSizeValue;
     private MaterialButton btnVerifyIntegrity;
+    private MaterialButton btnWipeMedia;
     private MaterialButton btnMasterWipe;
     private ProgressBar progressBar;
 
@@ -48,13 +49,20 @@ public class EncryptionSettingsActivity extends BaseActivity {
         tvTotalToastsValue = findViewById(R.id.tv_total_toasts_value);
         tvDbSizeValue = findViewById(R.id.tv_db_size_value);
         btnVerifyIntegrity = findViewById(R.id.btn_verify_integrity);
+        btnWipeMedia = findViewById(R.id.btn_wipe_media);
         btnMasterWipe = findViewById(R.id.btn_master_wipe);
         progressBar = findViewById(R.id.progress_loading);
 
-        loadMetadata();
-
         btnVerifyIntegrity.setOnClickListener(v -> runIntegrityCheck());
+        btnWipeMedia.setOnClickListener(v ->
+                startActivity(new Intent(this, MediaCleanupActivity.class)));
         btnMasterWipe.setOnClickListener(v -> confirmMasterWipe());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadMetadata();
     }
 
     private void loadMetadata() {
@@ -85,7 +93,9 @@ public class EncryptionSettingsActivity extends BaseActivity {
                 sizeStr = String.format(java.util.Locale.US, "%.2f MB", dbBytes / (1024.0 * 1024.0));
             }
 
+            final boolean captureEnabled = com.zygisk_enc.notivault.util.PreferenceUtil.isCaptureEnabled(EncryptionSettingsActivity.this);
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 progressBar.setVisibility(View.GONE);
                 tvTotalNotifsValue.setText(String.valueOf(notifCount));
                 tvTotalToastsValue.setText(String.valueOf(toastCount));
@@ -94,7 +104,9 @@ public class EncryptionSettingsActivity extends BaseActivity {
                 tvAlgorithmValue.setText("SQLCipher 256-bit AES-CBC (Page-Level)");
                 tvKeyProviderValue.setText(DatabaseKeyManager.getKeyStoreProvider() + " " + getString(R.string.encryption_hardware_spec));
                 tvKeyAliasValue.setText(DatabaseKeyManager.getMasterKeyAlias());
-                tvCaptureStatusValue.setText(R.string.encryption_status_capture_active);
+                tvCaptureStatusValue.setText(captureEnabled
+                        ? R.string.encryption_status_capture_active
+                        : R.string.status_recording_paused);
             });
         });
     }
@@ -105,6 +117,7 @@ public class EncryptionSettingsActivity extends BaseActivity {
         btnVerifyIntegrity.setEnabled(false);
         com.zygisk_enc.notivault.util.DatabaseIntegrityHelper.runIntegrityCheck(this, () -> {
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 btnVerifyIntegrity.setEnabled(true);
                 loadMetadata();
             });
@@ -123,7 +136,7 @@ public class EncryptionSettingsActivity extends BaseActivity {
             warningDrawable.setTint(errorColor);
         }
 
-        new MaterialAlertDialogBuilder(this)
+        BaseActivity.showDialog(this, new MaterialAlertDialogBuilder(this)
                 .setIcon(warningDrawable)
                 .setTitle(R.string.master_wipe_confirm_title)
                 .setMessage(R.string.master_wipe_confirm_message)
@@ -136,8 +149,7 @@ public class EncryptionSettingsActivity extends BaseActivity {
                         performMasterWipe();
                     }
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null));
     }
 
     private void verifyBiometricsToProceed(Runnable onSuccess) {
@@ -156,7 +168,7 @@ public class EncryptionSettingsActivity extends BaseActivity {
         androidx.biometric.BiometricPrompt.PromptInfo promptInfo = new androidx.biometric.BiometricPrompt.PromptInfo.Builder()
                 .setTitle(getString(R.string.verify_identity))
                 .setSubtitle(getString(R.string.master_wipe_confirm_title))
-                .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG | 
+                .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG |
                                           androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                 .build();
 
@@ -193,12 +205,16 @@ public class EncryptionSettingsActivity extends BaseActivity {
                 .setCancelable(false)
                 .create();
         progressDialog.setCanceledOnTouchOutside(false);
-        progressDialog.show();
+        BaseActivity.markDialogNonCancelable(progressDialog);
+        BaseActivity.showDialog(this, progressDialog);
 
         com.zygisk_enc.notivault.util.MasterWipeHelper.executeMasterWipe(this, () -> {
-            if (progressDialog.isShowing()) {
-                progressDialog.dismiss();
-            }
+            if (isFinishing() || isDestroyed()) return;
+            try {
+                if (progressDialog.isShowing()) {
+                    progressDialog.dismiss();
+                }
+            } catch (Exception ignored) {}
             Toast.makeText(this, R.string.master_wipe_success, Toast.LENGTH_LONG).show();
             loadMetadata();
         });

@@ -26,6 +26,29 @@ public class ToastAdapter extends ListAdapter<ToastEntity, ToastAdapter.ViewHold
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault());
     private final SimpleDateFormat datePrefixFormat = new SimpleDateFormat("MMM dd, ", Locale.getDefault());
+    private boolean redactContent = false;
+    private final java.util.Set<Long> revealedToastIds = new java.util.HashSet<>();
+
+    public void setRedactContent(boolean redact) {
+        if (this.redactContent != redact) {
+            this.redactContent = redact;
+            this.revealedToastIds.clear();
+            int count = getItemCount();
+            if (count > 0) {
+                notifyItemRangeChanged(0, count);
+            }
+        }
+    }
+
+    public void clearRevealed() {
+        if (!this.revealedToastIds.isEmpty()) {
+            this.revealedToastIds.clear();
+            int count = getItemCount();
+            if (count > 0) {
+                notifyItemRangeChanged(0, count);
+            }
+        }
+    }
 
     public ToastAdapter() {
         super(new DiffUtil.ItemCallback<ToastEntity>() {
@@ -79,14 +102,19 @@ public class ToastAdapter extends ListAdapter<ToastEntity, ToastAdapter.ViewHold
         }
 
         public void bind(ToastEntity toast) {
+            Context context = itemView.getContext();
             tvAppName.setText(toast.appName);
             tvPackageName.setText(toast.packageName);
-            tvToastText.setText(toast.decryptedText != null ? toast.decryptedText : "");
-
-            Context context = itemView.getContext();
+            boolean isMasked = redactContent && !revealedToastIds.contains(toast.id);
+            tvToastText.setText(isMasked
+                    ? context.getString(R.string.redacted_body_placeholder)
+                    : (toast.decryptedText != null ? toast.decryptedText : ""));
             boolean isWork = com.zygisk_enc.notivault.util.ProfileUtil.isWorkProfile(context, toast.userId);
             if (tvWorkBadge != null) {
                 tvWorkBadge.setVisibility(isWork ? View.VISIBLE : View.GONE);
+                if (isWork) {
+                    tvWorkBadge.setText(com.zygisk_enc.notivault.util.ProfileUtil.getProfileBadgeLabel(context, toast.userId));
+                }
             }
 
             if (toast.duplicateCount > 1) {
@@ -121,6 +149,14 @@ public class ToastAdapter extends ListAdapter<ToastEntity, ToastAdapter.ViewHold
                     ivAppIcon, toast.packageName, toast.userId, R.drawable.ic_code);
 
             itemView.setOnClickListener(v -> {
+                if (redactContent && !revealedToastIds.contains(toast.id)) {
+                    revealedToastIds.add(toast.id);
+                    int adapterPos = getBindingAdapterPosition();
+                    if (adapterPos != RecyclerView.NO_POSITION) {
+                        notifyItemChanged(adapterPos);
+                    }
+                    return;
+                }
                 if (toast.decryptedText != null && !toast.decryptedText.isEmpty()) {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {

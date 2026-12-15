@@ -23,12 +23,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import java.io.File;
 import android.widget.Toast;
-import com.google.android.material.datepicker.MaterialDatePicker;
 import java.util.Calendar;
-import com.google.android.material.datepicker.CalendarConstraints;
-import com.google.android.material.datepicker.DateValidatorPointBackward;
-import com.google.android.material.datepicker.DateValidatorPointForward;
-import com.google.android.material.datepicker.CompositeDateValidator;
 import androidx.core.util.Pair;
 
 import android.view.ViewGroup;
@@ -84,6 +79,10 @@ public class HistoryFragment extends Fragment {
     private androidx.activity.OnBackPressedCallback searchBackPressedCallback;
     private final android.os.Handler searchDebounceHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable searchDebounceRunnable;
+    private android.text.TextWatcher searchTextWatcher;
+    private View.OnLayoutChangeListener emptyStateLayoutListener;
+    private android.app.Dialog activeMultiDateDialog;
+    private android.content.SharedPreferences.OnSharedPreferenceChangeListener redactionPrefListener;
     private int rawNotificationCount = 0;
     private boolean isLoadingPage = false;
     private boolean userHasScrolled = false;
@@ -94,6 +93,7 @@ public class HistoryFragment extends Fragment {
     private boolean viewJustCreated = true;
     private List<NotificationEntity> lastRenderedRawList = null;
     private long lastRenderedBundlingVersion = -1L;
+    private boolean lastRenderedAppFilterActive = false;
 
     // Only reveal the "Unlocking Encrypted Vault" state if loading is actually slow,
     // so cached content never flashes a loading screen for one or two frames.
@@ -139,6 +139,7 @@ public class HistoryFragment extends Fragment {
         isLoadingPage = false;
         lastRenderedRawList = null;
         lastRenderedBundlingVersion = -1L;
+        lastRenderedAppFilterActive = false;
         return binding.getRoot();
     }
 
@@ -153,6 +154,7 @@ public class HistoryFragment extends Fragment {
         setupSwipeToDelete();
         setupSwipeToRefresh();
         observeNotifications();
+        setupEmptyStateCentering();
 
         binding.chipAppRules.setOnClickListener(v -> {
             Intent intent = new Intent(requireContext(), com.zygisk_enc.notivault.AppRulesActivity.class);
@@ -232,6 +234,14 @@ public class HistoryFragment extends Fragment {
     };
 
     private void setupSwipeToRefresh() {
+        if (getContext() != null) {
+            int primary = com.google.android.material.color.MaterialColors.getColor(
+                    requireContext(), com.google.android.material.R.attr.colorPrimary, android.graphics.Color.BLUE);
+            int surfaceElevated = com.google.android.material.color.MaterialColors.getColor(
+                    requireContext(), R.attr.glassSurfaceElevated, android.graphics.Color.WHITE);
+            binding.swipeRefresh.setColorSchemeColors(primary);
+            binding.swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceElevated);
+        }
         binding.swipeRefresh.setOnRefreshListener(() -> {
             userHasScrolled = false;
             // Reset filters to show all notifications on refresh
@@ -247,6 +257,24 @@ public class HistoryFragment extends Fragment {
     private void setupRecyclerView() {
         adapter = new NotificationAdapter();
         adapter.setShowReadUnreadStatus(PreferenceUtil.isShowReadUnreadEnabled(requireContext()));
+        adapter.setRedactionMode(PreferenceUtil.getContentRedactionMode(requireContext()));
+
+        if (redactionPrefListener == null) {
+            redactionPrefListener = (prefs, key) -> {
+                if (PreferenceUtil.KEY_REDACT_CONTENT.equals(key)
+                        || PreferenceUtil.KEY_REDACT_CONTENT_LEVEL.equals(key)) {
+                    android.app.Activity activity = getActivity();
+                    if (activity == null) return;
+                    activity.runOnUiThread(() -> {
+                        if (adapter != null && getContext() != null) {
+                            adapter.setRedactionMode(PreferenceUtil.getContentRedactionMode(requireContext()));
+                        }
+                    });
+                }
+            };
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+                    .registerOnSharedPreferenceChangeListener(redactionPrefListener);
+        }
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerView.setItemViewCacheSize(25);
         binding.recyclerView.setAdapter(adapter);
@@ -266,14 +294,20 @@ public class HistoryFragment extends Fragment {
 
             @Override
             public void onItemLongClick(NotificationEntity entity) {
+                if (PreferenceUtil.getContentRedactionMode(requireContext()) != com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF) {
+                    showAnchoredSnackbar(Snackbar.make(binding.getRoot(), R.string.redacted_copy_blocked, Snackbar.LENGTH_SHORT));
+                    return;
+                }
                 String decTitle = EncryptionHelper.decrypt(entity.title);
                 String decText = EncryptionHelper.decrypt(entity.text);
                 String content = decTitle + (decText.isEmpty() ? "" : "\n" + decText);
                 ClipboardManager clipboard = (ClipboardManager)
                         requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clip = ClipData.newPlainText("notification", content);
-                clipboard.setPrimaryClip(clip);
-                showAnchoredSnackbar(Snackbar.make(binding.getRoot(), R.string.copied_to_clipboard, Snackbar.LENGTH_SHORT));
+                if (clipboard != null) {
+                    ClipData clip = ClipData.newPlainText("notification", content);
+                    clipboard.setPrimaryClip(clip);
+                    showAnchoredSnackbar(Snackbar.make(binding.getRoot(), R.string.copied_to_clipboard, Snackbar.LENGTH_SHORT));
+                }
             }
 
             @Override
@@ -330,11 +364,13 @@ public class HistoryFragment extends Fragment {
         binding.layoutFeedLoading.setVisibility(View.GONE);
 
         long currentBundlingVersion = PreferenceUtil.getBundlingConfigVersion(requireContext());
+        boolean currentAppFilterActive = isAppFilterActive();
         if (cached.isEmpty()) {
             binding.recyclerView.setVisibility(View.GONE);
             binding.emptyState.setVisibility(View.VISIBLE);
             binding.emptyState.setAlpha(1f);
             lastRenderedBundlingVersion = currentBundlingVersion;
+            lastRenderedAppFilterActive = currentAppFilterActive;
             adapter.submitList(new ArrayList<>());
             return;
         }
@@ -342,9 +378,10 @@ public class HistoryFragment extends Fragment {
         binding.emptyState.setVisibility(View.GONE);
         binding.recyclerView.setVisibility(View.VISIBLE);
         binding.recyclerView.setAlpha(1f);
-        adapter.submitList(buildListWithHeaders(requireContext(), cached));
+        adapter.submitList(buildListWithHeaders(requireContext(), cached, currentAppFilterActive));
         lastRenderedRawList = cached;
         lastRenderedBundlingVersion = currentBundlingVersion;
+        lastRenderedAppFilterActive = currentAppFilterActive;
         updateScrollingDateBadge(0);
     }
 
@@ -398,6 +435,9 @@ public class HistoryFragment extends Fragment {
         viewModel.getFilterDateStart().observe(getViewLifecycleOwner(), start -> {
             updateActiveFilters();
         });
+        viewModel.getFilterSelectedDaysUtc().observe(getViewLifecycleOwner(), days -> {
+            updateActiveFilters();
+        });
 
         // Observe Package Filter for active chip
         viewModel.getFilterPackage().observe(getViewLifecycleOwner(), pkg -> {
@@ -406,7 +446,24 @@ public class HistoryFragment extends Fragment {
 
         searchBackPressedCallback = new androidx.activity.OnBackPressedCallback(false) {
             @Override
+            public void handleOnBackProgressed(@NonNull androidx.activity.BackEventCompat backEvent) {
+                if (binding != null) {
+                    BaseActivity.applyPredictiveBackTransform(binding.tilSearch, backEvent, 0.04f, 12f, 0.25f);
+                }
+            }
+
+            @Override
+            public void handleOnBackCancelled() {
+                if (binding != null) {
+                    BaseActivity.resetPredictiveBackTransform(binding.tilSearch, true);
+                }
+            }
+
+            @Override
             public void handleOnBackPressed() {
+                if (binding != null) {
+                    BaseActivity.resetPredictiveBackTransform(binding.tilSearch, false);
+                }
                 closeSearchBox();
             }
         };
@@ -434,11 +491,15 @@ public class HistoryFragment extends Fragment {
             }
         });
 
-        binding.etSearch.addTextChangedListener(new TextWatcher() {
+        if (searchTextWatcher != null) {
+            binding.etSearch.removeTextChangedListener(searchTextWatcher);
+        }
+        searchTextWatcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void afterTextChanged(Editable s) {}
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (binding == null) return;
                 String query = s != null ? s.toString().trim() : "";
                 if (searchBackPressedCallback != null) {
                     searchBackPressedCallback.setEnabled(binding.etSearch.hasFocus() || !query.isEmpty());
@@ -452,7 +513,7 @@ public class HistoryFragment extends Fragment {
                         }).start();
                     }
                 } else {
-                    if (binding != null && binding.recyclerView != null) {
+                    if (binding.recyclerView != null) {
                         LinearLayoutManager lm = (LinearLayoutManager) binding.recyclerView.getLayoutManager();
                         if (lm != null) {
                             updateScrollingDateBadge(lm.findFirstVisibleItemPosition());
@@ -471,7 +532,8 @@ public class HistoryFragment extends Fragment {
                     searchDebounceHandler.postDelayed(searchDebounceRunnable, 100);
                 }
             }
-        });
+        };
+        binding.etSearch.addTextChangedListener(searchTextWatcher);
 
         binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
@@ -501,6 +563,7 @@ public class HistoryFragment extends Fragment {
         if (binding == null) return;
         String pkg = viewModel.getFilterPackage().getValue();
         Long dateStart = viewModel.getFilterDateStart().getValue();
+        List<Long> selectedDays = viewModel.getFilterSelectedDaysUtc().getValue();
 
         boolean hasActiveFilter = false;
 
@@ -513,10 +576,19 @@ public class HistoryFragment extends Fragment {
             binding.chipActiveAppFilter.setVisibility(View.GONE);
         }
 
-        if (dateStart != null) {
+        String dateLabel = null;
+        if (selectedDays != null && !selectedDays.isEmpty()) {
+            dateLabel = selectedDays.size() == 1 && dateStart != null
+                    ? DateUtils.getRelativeTimeLabel(requireContext(), dateStart)
+                    : com.zygisk_enc.notivault.util.MultiDateCalendarLogic
+                            .formatSelectedDatesSummary(selectedDays, java.util.Locale.getDefault());
+        } else if (dateStart != null) {
+            dateLabel = DateUtils.getRelativeTimeLabel(requireContext(), dateStart);
+        }
+
+        if (dateLabel != null) {
             hasActiveFilter = true;
             binding.chipActiveDateFilter.setVisibility(View.VISIBLE);
-            String dateLabel = DateUtils.getRelativeTimeLabel(requireContext(), dateStart);
             binding.chipActiveDateFilter.setText(getString(R.string.filter_date_prefix, dateLabel));
             binding.chipActiveDateFilter.setOnCloseIconClickListener(v -> viewModel.setDateFilter(null, null));
         } else {
@@ -527,50 +599,41 @@ public class HistoryFragment extends Fragment {
     }
 
     private void openDatePicker() {
-        Long currentStart = viewModel.getFilterDateStart().getValue();
-        MaterialDatePicker.Builder<Long> builder = MaterialDatePicker.Builder.datePicker();
-        builder.setTitleText(getString(R.string.desc_select_date));
-        if (currentStart != null) builder.setSelection(currentStart);
-
-        CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder();
-        long todayUtc = MaterialDatePicker.todayInUtcMilliseconds();
-        
-        constraintsBuilder.setEnd(todayUtc);
-        
-        long startUtc = todayUtc;
-        if (oldestNotificationTimestamp != null && oldestNotificationTimestamp > 0) {
-            Calendar c = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            Calendar localOld = Calendar.getInstance();
-            localOld.setTimeInMillis(oldestNotificationTimestamp);
-            c.set(localOld.get(Calendar.YEAR), localOld.get(Calendar.MONTH), localOld.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-            c.set(Calendar.MILLISECOND, 0);
-            startUtc = c.getTimeInMillis();
+        if (!isAdded() || getContext() == null) return;
+        if (activeMultiDateDialog != null && activeMultiDateDialog.isShowing()) {
+            return;
         }
-        if (startUtc > todayUtc) startUtc = todayUtc;
-        
-        constraintsBuilder.setStart(startUtc);
-        
-        java.util.List<CalendarConstraints.DateValidator> validators = new java.util.ArrayList<>();
-        validators.add(DateValidatorPointBackward.before(todayUtc + 1));
-        validators.add(DateValidatorPointForward.from(startUtc - 1));
-        constraintsBuilder.setValidator(CompositeDateValidator.allOf(validators));
-        
-        builder.setCalendarConstraints(constraintsBuilder.build());
+        List<Long> preselected = viewModel.getFilterSelectedDaysUtc().getValue();
+        if ((preselected == null || preselected.isEmpty()) && viewModel.getFilterDateStart().getValue() != null) {
+            Calendar localCal = Calendar.getInstance();
+            localCal.setTimeInMillis(viewModel.getFilterDateStart().getValue());
+            preselected = java.util.Collections.singletonList(
+                    com.zygisk_enc.notivault.util.MultiDateCalendarLogic.toUtcMidnightMillis(
+                            localCal.get(Calendar.YEAR),
+                            localCal.get(Calendar.MONTH),
+                            localCal.get(Calendar.DAY_OF_MONTH)));
+        }
 
-        MaterialDatePicker<Long> picker = builder.build();
-        picker.addOnPositiveButtonClickListener(selection -> {
-            Calendar utc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            utc.setTimeInMillis(selection);
-            
-            Calendar local = Calendar.getInstance();
-            local.set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-            local.set(Calendar.MILLISECOND, 0);
-            long start = local.getTimeInMillis();
-            local.add(Calendar.DAY_OF_YEAR, 1);
-            long end = local.getTimeInMillis() - 1;
-            viewModel.setDateFilter(start, end);
-        });
-        picker.show(getParentFragmentManager(), "DATE_PICKER");
+        activeMultiDateDialog = com.zygisk_enc.notivault.dialog.MultiDateDeleteDialog.showForFilter(
+                requireContext(),
+                viewModel,
+                oldestNotificationTimestamp,
+                preselected,
+                new com.zygisk_enc.notivault.dialog.MultiDateDeleteDialog.Callbacks() {
+                    @Override
+                    public void onDeleteSelectedDays(@NonNull List<Long> selectedDaysUtc) {
+                        activeMultiDateDialog = null;
+                        if (!isAdded() || selectedDaysUtc.isEmpty()) return;
+                        viewModel.setMultiDateFilter(selectedDaysUtc);
+                    }
+
+                    @Override
+                    public void onClearAllRequested() {
+                        activeMultiDateDialog = null;
+                        if (!isAdded()) return;
+                        viewModel.setDateFilter(null, null);
+                    }
+                });
     }
 
     private void openSearchBox() {
@@ -606,99 +669,57 @@ public class HistoryFragment extends Fragment {
     }
 
     private void showDeleteCalendar() {
-        MaterialDatePicker.Builder<Long> builder = MaterialDatePicker.Builder.datePicker();
-        builder.setTitleText(getString(R.string.select_date_to_delete_logs));
-        builder.setSelection(MaterialDatePicker.todayInUtcMilliseconds());
-
-        CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder();
-        long todayUtc = MaterialDatePicker.todayInUtcMilliseconds();
-        constraintsBuilder.setEnd(todayUtc);
-
-        long startUtc = todayUtc;
-        if (oldestNotificationTimestamp != null && oldestNotificationTimestamp > 0) {
-            Calendar c = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            Calendar localOld = Calendar.getInstance();
-            localOld.setTimeInMillis(oldestNotificationTimestamp);
-            c.set(localOld.get(Calendar.YEAR), localOld.get(Calendar.MONTH), localOld.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-            c.set(Calendar.MILLISECOND, 0);
-            startUtc = c.getTimeInMillis();
+        if (!isAdded() || getContext() == null) return;
+        if (activeMultiDateDialog != null && activeMultiDateDialog.isShowing()) {
+            return;
         }
-        if (startUtc > todayUtc) startUtc = todayUtc;
-        constraintsBuilder.setStart(startUtc);
-
-        java.util.List<CalendarConstraints.DateValidator> validators = new java.util.ArrayList<>();
-        validators.add(DateValidatorPointBackward.before(todayUtc + 1));
-        validators.add(DateValidatorPointForward.from(startUtc - 1));
-        constraintsBuilder.setValidator(CompositeDateValidator.allOf(validators));
-
-        builder.setCalendarConstraints(constraintsBuilder.build());
-
-        MaterialDatePicker<Long> picker = builder.build();
-
-        // Inject "Delete All" button beside Cancel button on bottom-left
-        getParentFragmentManager().registerFragmentLifecycleCallbacks(new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
-            @Override
-            public void onFragmentViewCreated(@NonNull androidx.fragment.app.FragmentManager fm, @NonNull Fragment f, @NonNull View v, @Nullable Bundle savedInstanceState) {
-                if (f == picker) {
-                    fm.unregisterFragmentLifecycleCallbacks(this);
-                    View cancelButton = v.findViewById(com.google.android.material.R.id.cancel_button);
-                    if (cancelButton != null && cancelButton.getParent() instanceof ViewGroup) {
-                        ViewGroup buttonContainer = (ViewGroup) cancelButton.getParent();
-                        
-                        com.google.android.material.button.MaterialButton btnDeleteAll = 
-                                new com.google.android.material.button.MaterialButton(requireContext(), null, com.google.android.material.R.attr.borderlessButtonStyle);
-                        btnDeleteAll.setText(R.string.clear_all);
-                        int errorColor = com.google.android.material.color.MaterialColors.getColor(
-                                requireContext(), com.google.android.material.R.attr.colorError, android.graphics.Color.RED);
-                        btnDeleteAll.setTextColor(errorColor);
-                        
-                        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-                        lp.gravity = android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL;
-                        btnDeleteAll.setLayoutParams(lp);
-                        
-                        btnDeleteAll.setOnClickListener(delView -> {
-                            picker.dismiss();
-                            confirmDeleteAll();
-                        });
-                        
-                        buttonContainer.addView(btnDeleteAll, 0);
+        activeMultiDateDialog = com.zygisk_enc.notivault.dialog.MultiDateDeleteDialog.show(
+                requireContext(),
+                viewModel,
+                oldestNotificationTimestamp,
+                new com.zygisk_enc.notivault.dialog.MultiDateDeleteDialog.Callbacks() {
+                    @Override
+                    public void onDeleteSelectedDays(@NonNull List<Long> selectedDaysUtc) {
+                        activeMultiDateDialog = null;
+                        if (!isAdded() || selectedDaysUtc.isEmpty()) return;
+                        confirmDeleteSelectedDays(selectedDaysUtc);
                     }
-                }
-            }
-        }, false);
 
-        picker.addOnPositiveButtonClickListener(selection -> {
-            if (selection == null) return;
-            Calendar utc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            utc.setTimeInMillis(selection);
-            
-            Calendar local = Calendar.getInstance();
-            local.set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-            local.set(Calendar.MILLISECOND, 0);
-            long start = local.getTimeInMillis();
-            local.add(Calendar.DAY_OF_YEAR, 1);
-            long end = local.getTimeInMillis() - 1;
+                    @Override
+                    public void onClearAllRequested() {
+                        activeMultiDateDialog = null;
+                        if (!isAdded()) return;
+                        confirmDeleteAll();
+                    }
+                });
+    }
 
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("MMMM d, yyyy", java.util.Locale.getDefault());
-            String formattedDate = sdf.format(new java.util.Date(start));
+    private void confirmDeleteSelectedDays(@NonNull List<Long> selectedDaysUtc) {
+        if (!isAdded() || selectedDaysUtc.isEmpty()) return;
+        String summary = com.zygisk_enc.notivault.util.MultiDateCalendarLogic
+                .formatSelectedDatesSummary(selectedDaysUtc, java.util.Locale.getDefault());
+        int count = selectedDaysUtc.size();
 
-            Runnable proceedToDeleteDate = () -> {
-                BaseActivity.showDialog(requireContext(), new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(getString(R.string.delete_logs_for_date_title, formattedDate))
-                        .setMessage(getString(R.string.delete_logs_for_date_message, formattedDate))
-                        .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.clear, (d, w) -> {
-                            viewModel.deleteByDateRange(start, end);
-                            showAnchoredSnackbar(Snackbar.make(binding.getRoot(), getString(R.string.snackbar_logs_deleted_date, formattedDate), Snackbar.LENGTH_SHORT));
-                        }));
-            };
+        String title = count == 1
+                ? getString(R.string.delete_logs_for_date_title, summary)
+                : getString(R.string.delete_logs_for_multiple_dates_title, count);
+        String message = count == 1
+                ? getString(R.string.delete_logs_for_date_message, summary)
+                : getString(R.string.delete_logs_for_multiple_dates_message, count, summary);
+        String snackMsg = count == 1
+                ? getString(R.string.snackbar_logs_deleted_date, summary)
+                : getString(R.string.snackbar_logs_deleted_days_count, count);
 
-            proceedToDeleteDate.run();
-        });
-
-        picker.show(getParentFragmentManager(), "DELETE_CALENDAR_PICKER");
+        BaseActivity.showDialog(requireContext(), new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.clear, (d, w) -> {
+                    viewModel.deleteByDays(selectedDaysUtc);
+                    if (binding != null) {
+                        showAnchoredSnackbar(Snackbar.make(binding.getRoot(), snackMsg, Snackbar.LENGTH_SHORT));
+                    }
+                }));
     }
 
     private void confirmDeleteAll() {
@@ -723,8 +744,57 @@ public class HistoryFragment extends Fragment {
     }
 
     private void setupSwipeToDelete() {
+        final int rvTouchSlop = android.view.ViewConfiguration.get(requireContext()).getScaledTouchSlop();
+        final float[] touchStart = new float[2];
+        final boolean[] swipeDirectionResolved = new boolean[1];
+        final boolean[] candidateItemSwipe = new boolean[1];
+        binding.recyclerView.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull android.view.MotionEvent e) {
+                if (rv.getParent() == null) return false;
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        touchStart[0] = e.getX();
+                        touchStart[1] = e.getY();
+                        swipeDirectionResolved[0] = false;
+                        candidateItemSwipe[0] = false;
+                        View child = rv.findChildViewUnder(e.getX(), e.getY());
+                        if (child != null) {
+                            RecyclerView.ViewHolder vh = rv.getChildViewHolder(child);
+                            int pos = vh != null ? vh.getAdapterPosition() : RecyclerView.NO_POSITION;
+                            if (pos >= 0 && pos < adapter.getItemCount()
+                                    && adapter.getItem(pos).type != NotificationAdapter.ListItem.TYPE_HEADER) {
+                                candidateItemSwipe[0] = true;
+                                rv.getParent().requestDisallowInterceptTouchEvent(true);
+                            }
+                        }
+                        break;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!swipeDirectionResolved[0]) {
+                            float dx = e.getX() - touchStart[0];
+                            float dy = e.getY() - touchStart[1];
+                            if (Math.abs(dx) > rvTouchSlop || Math.abs(dy) > rvTouchSlop) {
+                                swipeDirectionResolved[0] = true;
+                                boolean isHorizontal = Math.abs(dx) > Math.abs(dy);
+                                // Reserve left-to-right swipe for card delete; release right-to-left for ViewPager2 page flow.
+                                boolean allowItemSwipe = isHorizontal && dx > 0f && candidateItemSwipe[0];
+                                rv.getParent().requestDisallowInterceptTouchEvent(allowItemSwipe);
+                            }
+                        }
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        swipeDirectionResolved[0] = false;
+                        candidateItemSwipe[0] = false;
+                        rv.getParent().requestDisallowInterceptTouchEvent(false);
+                        break;
+                }
+                return false;
+            }
+        });
+
         ItemTouchHelper.SimpleCallback callback = new ItemTouchHelper.SimpleCallback(
-                0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+                0, ItemTouchHelper.RIGHT) {
             @Override
             public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh,
                                   @NonNull RecyclerView.ViewHolder target) {
@@ -789,6 +859,7 @@ public class HistoryFragment extends Fragment {
             }
             final Context ctx = getContext();
             final long currentBundlingVersion = ctx != null ? PreferenceUtil.getBundlingConfigVersion(ctx) : -1L;
+            final boolean currentAppFilterActive = isAppFilterActive();
             if (notifications == null || notifications.isEmpty()) {
                 // An empty list that was produced before the current filter change is not a
                 // real "no notifications" result. Wait for the authoritative query instead of
@@ -801,6 +872,7 @@ public class HistoryFragment extends Fragment {
                 contentRendered = true;
                 lastRenderedRawList = notifications;
                 lastRenderedBundlingVersion = currentBundlingVersion;
+                lastRenderedAppFilterActive = currentAppFilterActive;
                 showRecyclerView(false);
                 adapter.submitList(new ArrayList<>());
                 return;
@@ -818,6 +890,7 @@ public class HistoryFragment extends Fragment {
             // a fresh instance with the same visible content and bundling config, keep what is
             // already on screen instead of triggering another diff pass a few frames later.
             if (currentBundlingVersion == lastRenderedBundlingVersion
+                    && currentAppFilterActive == lastRenderedAppFilterActive
                     && isSameNotificationList(notifications, lastRenderedRawList)) {
                 lastRenderedRawList = notifications;
                 isLoadingPage = false;
@@ -828,7 +901,7 @@ public class HistoryFragment extends Fragment {
             android.util.Log.d("NotiVault_Decryption", "HistoryFragment observer received notifications list size: " + (notifications != null ? notifications.size() : 0) + " at " + System.currentTimeMillis());
 
             if (ctx == null) return;
-            rebuildRenderedList(ctx, notifications, currentGen, currentBundlingVersion);
+            rebuildRenderedList(ctx, notifications, currentGen, currentBundlingVersion, currentAppFilterActive);
         });
 
         viewModel.getScrollToTopEvent().observe(getViewLifecycleOwner(), scroll -> {
@@ -943,34 +1016,88 @@ public class HistoryFragment extends Fragment {
         }
     }
 
+    private void setupEmptyStateCentering() {
+        if (binding == null) return;
+        emptyStateLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((b - t) != (ob - ot)) {
+                updateEmptyStateCenterPadding();
+            }
+        };
+        binding.appBarHistory.addOnLayoutChangeListener(emptyStateLayoutListener);
+        binding.getRoot().addOnLayoutChangeListener(emptyStateLayoutListener);
+        binding.getRoot().post(this::updateEmptyStateCenterPadding);
+    }
+
+    private void updateEmptyStateCenterPadding() {
+        if (binding == null || !isAdded()) return;
+        int bottomDockReserve = 0;
+        if (getActivity() != null) {
+            View dock = getActivity().findViewById(R.id.bottom_navigation_card);
+            View vp = getActivity().findViewById(R.id.view_pager);
+            if (dock != null && vp != null && vp.getHeight() > 0 && dock.getVisibility() == View.VISIBLE) {
+                int[] dockLoc = new int[2];
+                int[] vpLoc = new int[2];
+                dock.getLocationInWindow(dockLoc);
+                vp.getLocationInWindow(vpLoc);
+                int vpBottom = vpLoc[1] + vp.getHeight();
+                bottomDockReserve = Math.max(0, vpBottom - dockLoc[1]);
+            }
+        }
+        int appBarHeight = binding.appBarHistory != null ? binding.appBarHistory.getHeight() : 0;
+        int minPadding = Math.round(96f * getResources().getDisplayMetrics().density);
+        int targetPaddingBottom = Math.max(minPadding, appBarHeight + bottomDockReserve);
+        if (binding.emptyState.getPaddingBottom() != targetPaddingBottom) {
+            binding.emptyState.setPadding(
+                    binding.emptyState.getPaddingLeft(),
+                    binding.emptyState.getPaddingTop(),
+                    binding.emptyState.getPaddingRight(),
+                    targetPaddingBottom);
+        }
+        if (binding.layoutFeedLoading.getPaddingBottom() != targetPaddingBottom) {
+            binding.layoutFeedLoading.setPadding(
+                    binding.layoutFeedLoading.getPaddingLeft(),
+                    binding.layoutFeedLoading.getPaddingTop(),
+                    binding.layoutFeedLoading.getPaddingRight(),
+                    targetPaddingBottom);
+        }
+    }
+
     private void showRecyclerView(boolean show) {
         if (binding == null) return;
         binding.getRoot().removeCallbacks(showLoadingRunnable);
         if (binding.layoutFeedLoading.getVisibility() == View.VISIBLE) {
+            binding.layoutFeedLoading.animate().cancel();
             binding.layoutFeedLoading.animate().alpha(0f).setDuration(180)
                     .withEndAction(() -> {
                         if (binding != null) binding.layoutFeedLoading.setVisibility(View.GONE);
                     });
         }
         if (show) {
+            binding.recyclerView.animate().cancel();
             if (binding.recyclerView.getVisibility() != View.VISIBLE) {
                 binding.recyclerView.setAlpha(0f);
                 binding.recyclerView.setVisibility(View.VISIBLE);
-                binding.recyclerView.animate().alpha(1f).setDuration(250).setListener(null);
             }
+            binding.recyclerView.animate().translationY(0f).alpha(1f).setDuration(250).setListener(null);
+
             if (binding.emptyState.getVisibility() == View.VISIBLE) {
+                binding.emptyState.animate().cancel();
                 binding.emptyState.animate().alpha(0f).setDuration(200)
                         .withEndAction(() -> {
                             if (binding != null) binding.emptyState.setVisibility(View.GONE);
                         });
             }
         } else {
+            updateEmptyStateCenterPadding();
+            binding.emptyState.animate().cancel();
             if (binding.emptyState.getVisibility() != View.VISIBLE) {
                 binding.emptyState.setAlpha(0f);
                 binding.emptyState.setVisibility(View.VISIBLE);
-                binding.emptyState.animate().alpha(1f).setDuration(250).setListener(null);
             }
+            binding.emptyState.animate().alpha(1f).setDuration(250).setListener(null);
+
             if (binding.recyclerView.getVisibility() == View.VISIBLE) {
+                binding.recyclerView.animate().cancel();
                 binding.recyclerView.animate().alpha(0f).setDuration(200)
                         .withEndAction(() -> {
                             if (binding != null) binding.recyclerView.setVisibility(View.GONE);
@@ -987,7 +1114,8 @@ public class HistoryFragment extends Fragment {
     private void rebuildRenderedList(Context context,
                                      List<NotificationEntity> notifications,
                                      long currentGen,
-                                     long bundlingVersion) {
+                                     long bundlingVersion,
+                                     boolean appFilterActive) {
         if (binding == null || context == null || notifications == null) return;
 
         final boolean viewingMsg = isViewingMessage;
@@ -1010,21 +1138,21 @@ public class HistoryFragment extends Fragment {
         final Context appCtx = context.getApplicationContext();
 
         if (notifications.size() <= SYNC_BUILD_THRESHOLD) {
-            List<NotificationAdapter.ListItem> items = buildListWithHeaders(context, notifications);
-            submitBuiltList(items, currentGen, bundlingVersion, viewingMsg, layoutManager, restorePos, restoreOffset);
+            List<NotificationAdapter.ListItem> items = buildListWithHeaders(context, notifications, appFilterActive);
+            submitBuiltList(items, currentGen, bundlingVersion, appFilterActive, viewingMsg, layoutManager, restorePos, restoreOffset);
         } else {
             AppExecutor.execute(() -> {
                 if (currentGen != listBuildGeneration) {
                     return;
                 }
-                List<NotificationAdapter.ListItem> items = buildListWithHeaders(appCtx, notifications);
+                List<NotificationAdapter.ListItem> items = buildListWithHeaders(appCtx, notifications, appFilterActive);
                 if (currentGen != listBuildGeneration) {
                     return;
                 }
-                if (getActivity() != null) {
-                    getActivity().runOnUiThread(() ->
-                            submitBuiltList(items, currentGen, bundlingVersion, viewingMsg, layoutManager, restorePos, restoreOffset));
-                }
+                searchDebounceHandler.post(() -> {
+                    if (!isAdded() || getActivity() == null || getActivity().isFinishing()) return;
+                    submitBuiltList(items, currentGen, bundlingVersion, appFilterActive, viewingMsg, layoutManager, restorePos, restoreOffset);
+                });
             });
         }
     }
@@ -1036,12 +1164,14 @@ public class HistoryFragment extends Fragment {
     private void submitBuiltList(List<NotificationAdapter.ListItem> items,
                                  long currentGen,
                                  long bundlingVersion,
+                                 boolean appFilterActive,
                                  boolean viewingMsg,
                                  androidx.recyclerview.widget.LinearLayoutManager layoutManager,
                                  int restorePos,
                                  int restoreOffset) {
         if (binding == null || currentGen != listBuildGeneration) return;
         lastRenderedBundlingVersion = bundlingVersion;
+        lastRenderedAppFilterActive = appFilterActive;
         android.util.Log.d("NotiVault_Decryption", "HistoryFragment submitting list to adapter size: " + items.size() + " at " + System.currentTimeMillis());
         // Reveal the list only once it actually has items, so the first frame
         // never shows an empty (but visible) feed.
@@ -1106,7 +1236,15 @@ public class HistoryFragment extends Fragment {
         return true;
     }
 
-    private List<NotificationAdapter.ListItem> buildListWithHeaders(Context context, List<NotificationEntity> notifications) {
+    private boolean isAppFilterActive() {
+        String currentAppFilter = viewModel != null && viewModel.getFilterPackage() != null
+                ? viewModel.getFilterPackage().getValue() : null;
+        return currentAppFilter != null && !currentAppFilter.isEmpty();
+    }
+
+    private List<NotificationAdapter.ListItem> buildListWithHeaders(Context context,
+                                                                  List<NotificationEntity> notifications,
+                                                                  boolean isAppFilterActive) {
         List<NotificationAdapter.ListItem> result = new ArrayList<>();
         if (notifications == null || notifications.isEmpty()) return result;
 
@@ -1170,8 +1308,6 @@ public class HistoryFragment extends Fragment {
                     }
 
                     int streakCount = i - streakStart;
-                    String currentAppFilter = viewModel != null && viewModel.getFilterPackage() != null ? viewModel.getFilterPackage().getValue() : null;
-                    boolean isAppFilterActive = (currentAppFilter != null && !currentAppFilter.isEmpty());
 
                     if (isAppFilterActive && streakStart < 30 && streakCount >= 10) {
                         int unbundledCount = Math.min(30 - streakStart, streakCount);
@@ -1215,6 +1351,8 @@ public class HistoryFragment extends Fragment {
         TextView tvAppName = dialogView.findViewById(R.id.tv_bundle_app_name);
         TextView tvSubInfo = dialogView.findViewById(R.id.tv_bundle_sub_info);
         ImageButton btnClose = dialogView.findViewById(R.id.btn_bundle_close);
+        com.google.android.material.button.MaterialButton btnToggleVisibility =
+                dialogView.findViewById(R.id.btn_bundle_toggle_visibility);
         com.google.android.material.button.MaterialButton btnCopyAll = dialogView.findViewById(R.id.btn_bundle_copy_all);
         com.google.android.material.button.MaterialButton btnStarAll = dialogView.findViewById(R.id.btn_bundle_star_all);
         com.google.android.material.button.MaterialButton btnOpenApp = dialogView.findViewById(R.id.btn_bundle_open_app);
@@ -1226,12 +1364,9 @@ public class HistoryFragment extends Fragment {
         String relativeTime = DateUtils.getRelativeTimeLabel(requireContext(), bundle.latestTimestamp);
         tvSubInfo.setText(getString(R.string.bundled_logs_count, bundle.getCount()) + " • " + relativeTime);
 
-        try {
-            Drawable icon = requireContext().getPackageManager().getApplicationIcon(bundle.packageName);
-            ivAppIcon.setImageDrawable(icon);
-        } catch (Exception e) {
-            ivAppIcon.setImageResource(android.R.drawable.sym_def_app_icon);
-        }
+        int bundleUserId = bundle.notifications.get(0).userId;
+        com.zygisk_enc.notivault.util.AppIconLoader.getInstance(requireContext()).loadInto(
+                ivAppIcon, bundle.packageName, bundleUserId, android.R.drawable.sym_def_app_icon);
 
         btnClose.setOnClickListener(v -> dialog.dismiss());
 
@@ -1311,6 +1446,26 @@ public class HistoryFragment extends Fragment {
         boolean showStatus = PreferenceManager.getDefaultSharedPreferences(requireContext())
                 .getBoolean("show_read_unread_status", true);
         bundleAdapter.setShowReadUnreadStatus(showStatus);
+
+        final int initialRedactionMode = PreferenceUtil.getContentRedactionMode(requireContext());
+        final boolean[] isBundleRevealed = {false};
+        bundleAdapter.setRedactionMode(initialRedactionMode);
+        if (btnToggleVisibility != null) {
+            if (initialRedactionMode != com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF) {
+                btnToggleVisibility.setVisibility(View.VISIBLE);
+                updateBundleVisibilityToggleButton(btnToggleVisibility, false);
+                btnToggleVisibility.setOnClickListener(v -> {
+                    isBundleRevealed[0] = !isBundleRevealed[0];
+                    updateBundleVisibilityToggleButton(btnToggleVisibility, isBundleRevealed[0]);
+                    bundleAdapter.setRedactionMode(isBundleRevealed[0]
+                            ? com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF
+                            : initialRedactionMode);
+                });
+            } else {
+                btnToggleVisibility.setVisibility(View.GONE);
+            }
+        }
+
         bundleAdapter.setOnItemClickListener(new NotificationAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(NotificationEntity entity) {
@@ -1327,6 +1482,11 @@ public class HistoryFragment extends Fragment {
 
             @Override
             public void onItemLongClick(NotificationEntity entity) {
+                if (!isBundleRevealed[0]
+                        && PreferenceUtil.getContentRedactionMode(requireContext()) != com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF) {
+                    showAnchoredSnackbar(Snackbar.make(binding.getRoot(), R.string.redacted_copy_blocked, Snackbar.LENGTH_SHORT));
+                    return;
+                }
                 String decTitle = EncryptionHelper.decrypt(entity.title);
                 String decText = EncryptionHelper.decrypt(entity.text);
                 String content = decTitle + (decText.isEmpty() ? "" : "\n" + decText);
@@ -1395,10 +1555,12 @@ public class HistoryFragment extends Fragment {
         }
         BaseActivity.showDialog(requireContext(), dialog);
 
-        // Check if items in bundle are already decrypted
+        // Check if any item in the bundle still requires decryption
         boolean allDecrypted = true;
         for (NotificationEntity entity : bundle.notifications) {
-            if (entity.decryptedTitle == null && entity.decryptedText == null) {
+            if ((entity.decryptedTitle == null && EncryptionHelper.isEncrypted(entity.title))
+                    || (entity.decryptedText == null && EncryptionHelper.isEncrypted(entity.text))
+                    || (entity.decryptedBigText == null && EncryptionHelper.isEncrypted(entity.bigText))) {
                 allDecrypted = false;
                 break;
             }
@@ -1422,42 +1584,39 @@ public class HistoryFragment extends Fragment {
                 progressIndicator.setVisibility(View.VISIBLE);
             }
 
+            final List<NotificationEntity> bundleSnapshot = new ArrayList<>(bundle.notifications);
             AppExecutor.execute(() -> {
-                final int total = bundle.notifications.size();
+                final int total = bundleSnapshot.size();
                 for (int i = 0; i < total; i++) {
-                    NotificationEntity entity = bundle.notifications.get(i);
+                    NotificationEntity entity = bundleSnapshot.get(i);
                     viewModel.ensureEntityDecrypted(entity);
-                    final int progress = Math.min(100, ((i + 1) * 100) / total);
+                    final int progress = Math.min(100, ((i + 1) * 100) / Math.max(1, total));
                     if (i % 5 == 0 || i == total - 1) {
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
-                                if (dialog.isShowing()) {
-                                    if (progressIndicator != null) progressIndicator.setProgressCompat(progress, true);
-                                }
-                            });
-                        }
+                        searchDebounceHandler.post(() -> {
+                            if (isAdded() && dialog.isShowing() && progressIndicator != null) {
+                                progressIndicator.setProgressCompat(progress, true);
+                            }
+                        });
                     }
                 }
 
-                if (getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        if (dialog.isShowing()) {
-                            List<NotificationAdapter.ListItem> listItems = new ArrayList<>(total);
-                            for (NotificationEntity entity : bundle.notifications) {
-                                listItems.add(new NotificationAdapter.ListItem(entity));
-                            }
-                            bundleAdapter.submitList(listItems, () -> {
-                                if (skeletonContainer != null) skeletonContainer.setVisibility(View.GONE);
-                                if (progressIndicator != null) {
-                                    progressIndicator.animate().alpha(0f).setDuration(150).withEndAction(() -> {
-                                        progressIndicator.setVisibility(View.GONE);
-                                    }).start();
-                                }
-                                rv.setVisibility(View.VISIBLE);
-                            });
+                searchDebounceHandler.post(() -> {
+                    if (isAdded() && dialog.isShowing()) {
+                        List<NotificationAdapter.ListItem> listItems = new ArrayList<>(bundle.notifications.size());
+                        for (NotificationEntity entity : bundle.notifications) {
+                            listItems.add(new NotificationAdapter.ListItem(entity));
                         }
-                    });
-                }
+                        bundleAdapter.submitList(listItems, () -> {
+                            if (skeletonContainer != null) skeletonContainer.setVisibility(View.GONE);
+                            if (progressIndicator != null) {
+                                progressIndicator.animate().alpha(0f).setDuration(150).withEndAction(() -> {
+                                    progressIndicator.setVisibility(View.GONE);
+                                }).start();
+                            }
+                            rv.setVisibility(View.VISIBLE);
+                        });
+                    }
+                });
             });
         }
     }
@@ -1502,12 +1661,8 @@ public class HistoryFragment extends Fragment {
                 .format(new java.util.Date(entity.timestamp));
         tvSubInfo.setText(entity.packageName + " • " + fullTime);
 
-        try {
-            Drawable icon = requireContext().getPackageManager().getApplicationIcon(entity.packageName);
-            ivAppIcon.setImageDrawable(icon);
-        } catch (Exception e) {
-            ivAppIcon.setImageResource(android.R.drawable.sym_def_app_icon);
-        }
+        com.zygisk_enc.notivault.util.AppIconLoader.getInstance(requireContext()).loadInto(
+                ivAppIcon, entity.packageName, entity.userId, android.R.drawable.sym_def_app_icon);
 
         btnClose.setOnClickListener(v -> dialog.dismiss());
         if (btnMetadata != null) {
@@ -1516,13 +1671,7 @@ public class HistoryFragment extends Fragment {
             });
         }
 
-        dialog.setOnDismissListener(d -> {
-            if (onDismissCallback != null) {
-                onDismissCallback.run();
-            }
-        });
-
-        // Populate Content
+        // Opening a notification always reveals its decrypted message & media directly
         tvTitle.setText(displayTitle);
         tvText.setText(content != null ? content : "");
 
@@ -1586,192 +1735,216 @@ public class HistoryFragment extends Fragment {
             showAnchoredSnackbar(snackbar);
         });
 
-        // Media Gallery
-        if (entity.imagePath != null && !entity.imagePath.isEmpty()) {
-            String[] imagePaths = entity.imagePath.split("\\|");
-            layoutMedia.removeAllViews();
-            boolean hasImages = false;
-
-            for (String imgPath : imagePaths) {
-                if (imgPath == null || imgPath.trim().isEmpty()) continue;
-                final String currentPath = imgPath.trim();
-                try {
-                    File file = new File(currentPath);
-                    byte[] decryptedBytes = EncryptionHelper.decryptFile(file);
-                    if (decryptedBytes != null) {
-                        Bitmap bitmap = BitmapFactory.decodeByteArray(decryptedBytes, 0, decryptedBytes.length);
-                        if (bitmap != null) {
-                            hasImages = true;
-                            com.google.android.material.card.MaterialCardView imgCard = new com.google.android.material.card.MaterialCardView(requireContext());
-                            imgCard.setRadius(14 * getResources().getDisplayMetrics().density);
-                            imgCard.setCardElevation(0);
-                            imgCard.setStrokeWidth(1);
-                            imgCard.setStrokeColor(com.google.android.material.color.MaterialColors.getColor(
-                                    requireContext(), com.google.android.material.R.attr.colorOutlineVariant, android.graphics.Color.GRAY));
-                            imgCard.setCardBackgroundColor(com.google.android.material.color.MaterialColors.getColor(
-                                    requireContext(), com.google.android.material.R.attr.colorSurfaceContainerLow, android.graphics.Color.WHITE));
-
-                            LinearLayout imgLayout = new LinearLayout(requireContext());
-                            imgLayout.setOrientation(LinearLayout.VERTICAL);
-                            int p = (int) (10 * getResources().getDisplayMetrics().density);
-                            imgLayout.setPadding(p, p, p, p);
-
-                            ImageView iv = new ImageView(requireContext());
-                            LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.MATCH_PARENT,
-                                    (int) (240 * getResources().getDisplayMetrics().density)
-                            );
-                            iv.setLayoutParams(ivLp);
-                            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                            iv.setImageBitmap(bitmap);
-                            imgLayout.addView(iv);
-
-                            com.google.android.material.button.MaterialButton btnSave = new com.google.android.material.button.MaterialButton(requireContext());
-                            btnSave.setText(R.string.save_to_gallery);
-                            btnSave.setCornerRadius((int) (12 * getResources().getDisplayMetrics().density));
-                            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                                    LinearLayout.LayoutParams.WRAP_CONTENT
-                            );
-                            btnLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                            btnLp.topMargin = (int) (8 * getResources().getDisplayMetrics().density);
-                            btnSave.setLayoutParams(btnLp);
-                            btnSave.setOnClickListener(sv -> saveImageToPublicDirectory(currentPath, entity.appName));
-                            imgLayout.addView(btnSave);
-
-                            imgCard.addView(imgLayout);
-
-                            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.MATCH_PARENT,
-                                    LinearLayout.LayoutParams.WRAP_CONTENT
-                            );
-                            cardLp.topMargin = (int) (10 * getResources().getDisplayMetrics().density);
-                            imgCard.setLayoutParams(cardLp);
-                            layoutMedia.addView(imgCard);
-                        }
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-
-            layoutMedia.setVisibility(hasImages ? View.VISIBLE : View.GONE);
-        } else {
-            layoutMedia.setVisibility(View.GONE);
-        }
+        renderDetailMedia(dialog, layoutMedia, entity);
 
         dialog.setContentView(dialogView);
-        setupDialogWindowAndBlur(dialog);
+        setupDialogWindowAndBlur(dialog, onDismissCallback);
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.95f);
+            dialog.getWindow().setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        View scrollBody = dialogView.findViewById(R.id.scroll_detail_body);
+        if (scrollBody != null) {
+            final float density = getResources().getDisplayMetrics().density;
+            final int screenHeight = getResources().getDisplayMetrics().heightPixels;
+            final int bundleRvMax = Math.max((int) (560 * density), (int) (screenHeight * 0.72f));
+            final int maxDialogHeight = Math.min((int) (screenHeight * 0.87f), bundleRvMax + (int) (136 * density));
+            scrollBody.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    scrollBody.getViewTreeObserver().removeOnPreDrawListener(this);
+                    int totalH = dialogView.getHeight();
+                    int scrollH = scrollBody.getHeight();
+                    if (totalH > maxDialogHeight && scrollH > 0) {
+                        int fixedChrome = totalH - scrollH;
+                        int clampedScrollH = Math.max((int) (120 * density), maxDialogHeight - fixedChrome);
+                        ViewGroup.LayoutParams lp = scrollBody.getLayoutParams();
+                        lp.height = clampedScrollH;
+                        scrollBody.setLayoutParams(lp);
+                        return false;
+                    }
+                    return true;
+                }
+            });
+        }
         BaseActivity.showDialog(requireContext(), dialog);
     }
 
-    private int activeBlurDialogCount = 0;
+    private void renderDetailMedia(
+            @NonNull android.app.Dialog dialog,
+            @NonNull LinearLayout layoutMedia,
+            @NonNull NotificationEntity entity) {
+        layoutMedia.removeAllViews();
+        if (entity.imagePath == null || entity.imagePath.trim().isEmpty()) {
+            layoutMedia.setVisibility(View.GONE);
+            return;
+        }
+        String[] imagePaths = entity.imagePath.split("\\|");
+        final float density = getResources().getDisplayMetrics().density;
+        final int maxDecodeDimPx = Math.max(1024, Math.round(480 * density));
+        final java.lang.ref.WeakReference<android.app.Dialog> dialogRef = new java.lang.ref.WeakReference<>(dialog);
+        final java.lang.ref.WeakReference<LinearLayout> layoutMediaRef = new java.lang.ref.WeakReference<>(layoutMedia);
+        boolean hasImages = false;
+
+        for (String imgPath : imagePaths) {
+            if (imgPath == null || imgPath.trim().isEmpty()) continue;
+            final String currentPath = imgPath.trim();
+            final File file = new File(currentPath);
+            if (!file.exists() || !file.isFile()) continue;
+
+            hasImages = true;
+            com.google.android.material.card.MaterialCardView imgCard = new com.google.android.material.card.MaterialCardView(requireContext());
+            imgCard.setRadius(14 * density);
+            imgCard.setCardElevation(0);
+            imgCard.setStrokeWidth(1);
+            imgCard.setStrokeColor(com.google.android.material.color.MaterialColors.getColor(
+                    requireContext(), R.attr.glassStroke, android.graphics.Color.GRAY));
+            imgCard.setCardBackgroundColor(com.google.android.material.color.MaterialColors.getColor(
+                    requireContext(), R.attr.glassSurfaceLow, android.graphics.Color.WHITE));
+
+            LinearLayout imgLayout = new LinearLayout(requireContext());
+            imgLayout.setOrientation(LinearLayout.VERTICAL);
+            int p = (int) (10 * density);
+            imgLayout.setPadding(p, p, p, p);
+
+            ImageView iv = new ImageView(requireContext());
+            LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (int) (240 * density)
+            );
+            iv.setLayoutParams(ivLp);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            imgLayout.addView(iv);
+
+            com.google.android.material.button.MaterialButton btnSave = new com.google.android.material.button.MaterialButton(requireContext());
+            btnSave.setText(R.string.save_to_gallery);
+            btnSave.setCornerRadius((int) (24 * density));
+            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            btnLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            btnLp.topMargin = (int) (8 * density);
+            btnSave.setLayoutParams(btnLp);
+            btnSave.setOnClickListener(sv -> saveImageToPublicDirectory(currentPath, entity.appName));
+            imgLayout.addView(btnSave);
+
+            imgCard.addView(imgLayout);
+
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardLp.topMargin = (int) (10 * density);
+            imgCard.setLayoutParams(cardLp);
+            layoutMedia.addView(imgCard);
+
+            final java.lang.ref.WeakReference<ImageView> ivRef = new java.lang.ref.WeakReference<>(iv);
+            final java.lang.ref.WeakReference<View> cardRef = new java.lang.ref.WeakReference<>(imgCard);
+            com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+                Bitmap decoded = decodeSampledEncryptedImage(file, maxDecodeDimPx);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    android.app.Dialog d = dialogRef.get();
+                    ImageView targetIv = ivRef.get();
+                    View targetCard = cardRef.get();
+                    LinearLayout mediaContainer = layoutMediaRef.get();
+                    if (d == null || !d.isShowing() || targetIv == null || targetCard == null) {
+                        return;
+                    }
+                    if (decoded != null) {
+                        targetIv.setImageBitmap(decoded);
+                    } else if (mediaContainer != null) {
+                        targetCard.setVisibility(View.GONE);
+                    }
+                });
+            });
+        }
+
+        layoutMedia.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+    }
+
+    private static Bitmap decodeSampledEncryptedImage(File file, int maxDimPx) {
+        try {
+            byte[] decryptedBytes = EncryptionHelper.decryptFile(file);
+            if (decryptedBytes == null || decryptedBytes.length == 0) {
+                return null;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(decryptedBytes, 0, decryptedBytes.length, opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) {
+                return null;
+            }
+            int inSampleSize = 1;
+            while ((opts.outWidth / inSampleSize) > maxDimPx
+                    || (opts.outHeight / inSampleSize) > maxDimPx) {
+                inSampleSize *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = inSampleSize;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeByteArray(decryptedBytes, 0, decryptedBytes.length, opts);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private void setupDialogWindowAndBlur(android.app.Dialog dialog) {
+        setupDialogWindowAndBlur(dialog, null);
+    }
+
+    private void setupDialogWindowAndBlur(android.app.Dialog dialog, @Nullable Runnable extraOnDismiss) {
         if (dialog == null) return;
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
             dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            dialog.getWindow().setDimAmount(0.55f);
+            dialog.getWindow().setDimAmount(0.48f);
 
             int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
             dialog.getWindow().setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
 
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                dialog.getWindow().getAttributes().setBlurBehindRadius(35);
+                android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+                lp.setBlurBehindRadius(35);
+                dialog.getWindow().setAttributes(lp);
             }
         }
 
-        // Apply GPU Gaussian Blur to Activity background while any dialog is active
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && getActivity() != null) {
-            activeBlurDialogCount++;
-            android.view.View contentRoot = getActivity().findViewById(android.R.id.content);
-            if (contentRoot != null) {
-                try {
-                    contentRoot.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                            25f, 25f, android.graphics.Shader.TileMode.CLAMP));
-                } catch (Exception ignored) {}
-            }
-
-            dialog.setOnDismissListener(d -> {
-                activeBlurDialogCount = Math.max(0, activeBlurDialogCount - 1);
-                if (activeBlurDialogCount == 0 && getActivity() != null) {
-                    android.view.View root = getActivity().findViewById(android.R.id.content);
-                    if (root != null) {
-                        try {
-                            root.setRenderEffect(null);
-                        } catch (Exception ignored) {}
-                    }
-                }
-            });
+        if (extraOnDismiss != null) {
+            dialog.setOnDismissListener(d -> extraOnDismiss.run());
         }
+    }
+
+    private void updateBundleVisibilityToggleButton(
+            com.google.android.material.button.MaterialButton button,
+            boolean revealed) {
+        if (button == null) return;
+        button.setText(revealed ? R.string.action_hide_bundle_content : R.string.action_view_bundle_content);
+        button.setIconResource(revealed ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
     }
 
     private void updateStarChip(com.google.android.material.button.MaterialButton chip, boolean isFavorite) {
         if (chip == null) return;
-        if (isFavorite) {
-            chip.setIconResource(R.drawable.ic_star);
-            chip.setIconTint(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.gold_star)));
-        } else {
-            chip.setIconResource(R.drawable.ic_star_border);
-            chip.setIconTint(null);
-        }
+        chip.setIcon(null);
+        int textColor = isFavorite
+                ? androidx.core.content.ContextCompat.getColor(requireContext(), R.color.gold_star)
+                : com.google.android.material.color.MaterialColors.getColor(
+                        requireContext(), com.google.android.material.R.attr.colorOnSecondaryContainer, android.graphics.Color.BLACK);
+        chip.setTextColor(textColor);
     }
 
     private void saveImageToPublicDirectory(String encImagePath, String appName) {
-        try {
-            java.io.File file = new java.io.File(encImagePath);
-            byte[] decryptedBytes = EncryptionHelper.decryptFile(file);
-            if (decryptedBytes == null) {
-                android.widget.Toast.makeText(requireContext(), R.string.toast_decrypt_image_failed, android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            String filename = "img_" + appName.replaceAll("\\s+", "_") + "_" + System.currentTimeMillis() + ".jpg";
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                android.content.ContentValues values = new android.content.ContentValues();
-                values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, filename);
-                values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/notivault image record");
-                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
-
-                android.net.Uri collection = android.provider.MediaStore.Images.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
-                android.net.Uri imageUri = requireContext().getContentResolver().insert(collection, values);
-
-                if (imageUri != null) {
-                    try (java.io.OutputStream os = requireContext().getContentResolver().openOutputStream(imageUri)) {
-                        os.write(decryptedBytes);
-                    }
-                    values.clear();
-                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
-                    requireContext().getContentResolver().update(imageUri, values, null, null);
-                    android.widget.Toast.makeText(requireContext(), getString(R.string.toast_image_saved, "Pictures/notivault image record"), android.widget.Toast.LENGTH_LONG).show();
-                } else {
-                    android.widget.Toast.makeText(requireContext(), R.string.toast_save_image_failed, android.widget.Toast.LENGTH_SHORT).show();
-                }
-            } else {
-                java.io.File picturesDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES);
-                java.io.File targetDir = new java.io.File(picturesDir, "notivault image record");
-                if (!targetDir.exists() && !targetDir.mkdirs()) {
-                    android.widget.Toast.makeText(requireContext(), R.string.toast_create_dir_failed, android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                java.io.File targetFile = new java.io.File(targetDir, filename);
-                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(targetFile)) {
-                    fos.write(decryptedBytes);
-                }
-                android.media.MediaScannerConnection.scanFile(requireContext(),
-                        new String[]{targetFile.getAbsolutePath()},
-                        new String[]{"image/jpeg"}, null);
-                android.widget.Toast.makeText(requireContext(), getString(R.string.toast_image_saved, targetFile.getAbsolutePath()), android.widget.Toast.LENGTH_LONG).show();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            android.widget.Toast.makeText(requireContext(), getString(R.string.toast_error_saving_image, e.getMessage()), android.widget.Toast.LENGTH_SHORT).show();
+        if (!isAdded() || encImagePath == null || encImagePath.trim().isEmpty()) {
+            return;
         }
+        com.zygisk_enc.notivault.util.MediaStorageHelper.saveEncryptedImagesToGalleryAsync(
+                requireContext(),
+                java.util.Collections.singletonList(encImagePath.trim()),
+                appName,
+                null
+        );
     }
 
     // ── Cloud Backup ──────────────────────────────────────────────────────────
@@ -1784,53 +1957,33 @@ public class HistoryFragment extends Fragment {
         String existingUri = PreferenceUtil.getCloudBackupUri(requireContext());
         if (existingUri != null) {
             showCloudBackupConfigDialog();
-        } else {
-            Context ctx = requireContext();
+            return;
+        }
+        Context ctx = requireContext();
+        View dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_cloud_backup_setup, null);
+        View scrollView = dialogView.findViewById(R.id.scroll_cloud_setup);
+        View contentView = dialogView.findViewById(R.id.container_cloud_setup);
+        View btnClose = dialogView.findViewById(R.id.btn_cloud_setup_close);
+        View btnCancel = dialogView.findViewById(R.id.btn_cloud_setup_cancel);
+        View btnPick = dialogView.findViewById(R.id.btn_cloud_setup_pick);
 
-            // Build dialog view programmatically
-            android.widget.ScrollView scrollView = new android.widget.ScrollView(ctx);
-            android.widget.LinearLayout container = new android.widget.LinearLayout(ctx);
-            container.setOrientation(android.widget.LinearLayout.VERTICAL);
-            int pad = (int) (16 * ctx.getResources().getDisplayMetrics().density);
-            container.setPadding(pad, pad / 2, pad, pad / 2);
+        BaseActivity.capDialogScrollHeight(ctx, scrollView, contentView, 0.90f, 40f, 0.52f);
+        android.app.Dialog dialog = BaseActivity.showFrostedCardDialog(ctx, dialogView, 0.90f);
 
-            // Instructions text
-            TextView tvInstruction = new TextView(ctx);
-            tvInstruction.setText(R.string.cloud_backup_instruction);
-            tvInstruction.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            tvInstruction.setPadding(0, 0, 0, (int) (12 * ctx.getResources().getDisplayMetrics().density));
-            container.addView(tvInstruction);
-
-            // Image guide
-            android.widget.ImageView ivGuide = new android.widget.ImageView(ctx);
-            ivGuide.setImageResource(R.drawable.drive_instruction);
-            ivGuide.setAdjustViewBounds(true);
-            android.widget.LinearLayout.LayoutParams imgLp = new android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            ivGuide.setLayoutParams(imgLp);
-            container.addView(ivGuide);
-
-            scrollView.addView(container);
-
-            androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(ctx)
-                    .setTitle(R.string.cloud_backup_setup_title)
-                    .setView(scrollView)
-                    .setPositiveButton(R.string.pick_folder, (d, w) -> {
-                        AppLockManager.setExpectingActivityResult(true);
-                        folderPickerLauncher.launch(null);
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .setCancelable(true)
-                    .create();
-
-            BaseActivity.showDialog(ctx, dialog);
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
+        if (btnCancel != null) btnCancel.setOnClickListener(v -> dialog.dismiss());
+        if (btnPick != null) {
+            btnPick.setOnClickListener(v -> {
+                dialog.dismiss();
+                AppLockManager.setExpectingActivityResult(true);
+                folderPickerLauncher.launch(null);
+            });
         }
     }
 
     /**
-     * Main config dialog: shows current folder, password field, schedule
-     * spinner, and buttons for manual backup + change folder.
+     * Main config dialog: shows current folder, password field, frosted schedule
+     * pills, media & single-file options, and manual backup action.
      */
     private void showCloudBackupConfigDialog() {
         Context ctx = requireContext();
@@ -1839,141 +1992,106 @@ public class HistoryFragment extends Fragment {
         int    savedHours = PreferenceUtil.getCloudBackupIntervalHours(ctx);
         long   lastRun    = PreferenceUtil.getCloudBackupLastRun(ctx);
 
-        // Build a short human-readable folder label from the URI
         String folderLabel = folderUri != null
                 ? androidx.documentfile.provider.DocumentFile.fromTreeUri(ctx, Uri.parse(folderUri)) != null
-                    ? "..." + folderUri.substring(Math.max(0, folderUri.lastIndexOf('%') - 0))
+                    ? "..." + folderUri.substring(Math.max(0, folderUri.lastIndexOf('%')))
                           .replace("%2F", "/").replace("%3A", ":")
                     : folderUri
                 : getString(R.string.label_none);
-        // Trim for display
-        if (folderLabel.length() > 45) folderLabel = "..." + folderLabel.substring(folderLabel.length() - 42);
+        if (folderLabel.length() > 45) {
+            folderLabel = "..." + folderLabel.substring(folderLabel.length() - 42);
+        }
 
         String lastRunLabel = lastRun == 0 ? getString(R.string.never) :
                 new java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.getDefault())
                         .format(new java.util.Date(lastRun));
 
-        View dialogView = LayoutInflater.from(ctx).inflate(
-                android.R.layout.select_dialog_item, null); // placeholder; we build programmatically
+        View dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_cloud_backup_config, null);
+        View scrollView = dialogView.findViewById(R.id.scroll_cloud_config);
+        View contentView = dialogView.findViewById(R.id.container_cloud_config);
+        TextView tvFolder = dialogView.findViewById(R.id.tv_cloud_folder);
+        TextView tvLastRun = dialogView.findViewById(R.id.tv_cloud_last_run);
+        View btnChangeFolder = dialogView.findViewById(R.id.btn_cloud_change_folder);
+        View tilPass = dialogView.findViewById(R.id.til_cloud_password);
+        TextInputEditText etPass = dialogView.findViewById(R.id.tiet_cloud_password);
+        com.google.android.material.chip.ChipGroup chipGroupSchedule =
+                dialogView.findViewById(R.id.chip_group_cloud_schedule);
+        com.google.android.material.chip.Chip chipOff = dialogView.findViewById(R.id.chip_sched_off);
+        com.google.android.material.chip.Chip chipDaily = dialogView.findViewById(R.id.chip_sched_daily);
+        com.google.android.material.chip.Chip chipWeekly = dialogView.findViewById(R.id.chip_sched_weekly);
+        com.google.android.material.chip.Chip chipMonthly = dialogView.findViewById(R.id.chip_sched_monthly);
+        com.google.android.material.materialswitch.MaterialSwitch switchMedia =
+                dialogView.findViewById(R.id.switch_cloud_include_media);
+        com.google.android.material.materialswitch.MaterialSwitch switchSingleFile =
+                dialogView.findViewById(R.id.switch_cloud_single_file);
+        View btnClose = dialogView.findViewById(R.id.btn_cloud_config_close);
+        View btnCancel = dialogView.findViewById(R.id.btn_cloud_config_cancel);
+        View btnSave = dialogView.findViewById(R.id.btn_cloud_config_save);
 
-        // ── Build dialog content programmatically ────────────────────────────
-        android.widget.LinearLayout layout = new android.widget.LinearLayout(ctx);
-        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int pad = (int) (16 * ctx.getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        // Folder info row
-        TextView tvFolder = new TextView(ctx);
-        tvFolder.setText(getString(R.string.label_folder_format, folderLabel));
-        tvFolder.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        layout.addView(tvFolder);
-
-        // Last run row
-        TextView tvLast = new TextView(ctx);
-        tvLast.setText(getString(R.string.label_last_backup_format, lastRunLabel));
-        tvLast.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = (int)(4 * ctx.getResources().getDisplayMetrics().density);
-        tvLast.setLayoutParams(lp);
-        layout.addView(tvLast);
-
-        // Divider
-        View divider = new View(ctx);
-        android.widget.LinearLayout.LayoutParams divLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        divLp.topMargin = pad / 2;
-        divLp.bottomMargin = pad / 2;
-        divider.setLayoutParams(divLp);
-        divider.setBackgroundColor(0x1F888888);
-        layout.addView(divider);
-
-        // Password field
-        com.google.android.material.textfield.TextInputLayout tilPass =
-                new com.google.android.material.textfield.TextInputLayout(ctx);
-        tilPass.setHint(getString(R.string.hint_backup_password));
-        tilPass.setHelperText(getString(R.string.helper_backup_password_optional));
-        tilPass.setHelperTextEnabled(true);
-        tilPass.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE);
-        TextInputEditText etPass = new TextInputEditText(ctx);
-        etPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        if (savedPass != null) etPass.setText(savedPass);
-        tilPass.addView(etPass);
-        android.widget.LinearLayout.LayoutParams passLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        tilPass.setLayoutParams(passLp);
-        layout.addView(tilPass);
-
-        // Schedule spinner
-        TextView tvScheduleLabel = new TextView(ctx);
-        tvScheduleLabel.setText(R.string.label_auto_backup_schedule);
-        tvScheduleLabel.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium);
-        android.widget.LinearLayout.LayoutParams sLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        sLp.topMargin = (int)(12 * ctx.getResources().getDisplayMetrics().density);
-        tvScheduleLabel.setLayoutParams(sLp);
-        layout.addView(tvScheduleLabel);
+        if (tvFolder != null) {
+            tvFolder.setText(getString(R.string.label_folder_format, folderLabel)
+                    .replace("\uD83D\uDCC1", "").trim());
+        }
+        if (tvLastRun != null) {
+            tvLastRun.setText(getString(R.string.label_last_backup_format, lastRunLabel)
+                    .replace("\uD83D\uDD50", "").trim());
+        }
+        if (etPass != null && savedPass != null) etPass.setText(savedPass);
+        if (switchMedia != null) switchMedia.setChecked(PreferenceUtil.getCloudBackupIncludeMedia(ctx));
+        if (switchSingleFile != null) switchSingleFile.setChecked(PreferenceUtil.isCloudBackupSingleFile(ctx));
 
         String[] scheduleLabels = getResources().getStringArray(R.array.cloud_backup_schedule_entries);
-        int[]    scheduleHours  = {0, 24, 168, 720};
-        Spinner spinner = new Spinner(ctx);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx,
-                android.R.layout.simple_spinner_item, scheduleLabels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        // Select previously saved value
-        for (int i = 0; i < scheduleHours.length; i++) {
-            if (scheduleHours[i] == savedHours) { spinner.setSelection(i); break; }
+        if (scheduleLabels.length >= 4) {
+            if (chipOff != null) chipOff.setText(scheduleLabels[0]);
+            if (chipDaily != null) chipDaily.setText(scheduleLabels[1]);
+            if (chipWeekly != null) chipWeekly.setText(scheduleLabels[2]);
+            if (chipMonthly != null) chipMonthly.setText(scheduleLabels[3]);
         }
-        layout.addView(spinner);
 
-        // Include media toggle
-        boolean savedIncludeMedia = PreferenceUtil.getCloudBackupIncludeMedia(ctx);
-        com.google.android.material.materialswitch.MaterialSwitch switchMedia =
-                new com.google.android.material.materialswitch.MaterialSwitch(ctx);
-        switchMedia.setText(R.string.label_include_media_attachments);
-        switchMedia.setChecked(savedIncludeMedia);
-        android.widget.LinearLayout.LayoutParams mediaLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        mediaLp.topMargin = (int)(10 * ctx.getResources().getDisplayMetrics().density);
-        mediaLp.bottomMargin = (int)(4 * ctx.getResources().getDisplayMetrics().density);
-        switchMedia.setLayoutParams(mediaLp);
-        layout.addView(switchMedia);
+        if (chipGroupSchedule != null) {
+            if (savedHours == 24 && chipDaily != null) chipDaily.setChecked(true);
+            else if (savedHours == 168 && chipWeekly != null) chipWeekly.setChecked(true);
+            else if (savedHours == 720 && chipMonthly != null) chipMonthly.setChecked(true);
+            else if (chipOff != null) chipOff.setChecked(true);
+        }
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.cloud_backup_dialog_title)
-                .setView(layout)
-                .setPositiveButton(R.string.save_backup_now, null) // handled below
-                .setNeutralButton(R.string.change_folder, (d, w) -> {
-                    AppLockManager.setExpectingActivityResult(true);
-                    folderPickerLauncher.launch(null);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .create();
+        BaseActivity.capDialogScrollHeight(ctx, scrollView, contentView, 0.90f, 40f, 0.56f);
+        android.app.Dialog dialog = BaseActivity.showFrostedCardDialog(ctx, dialogView, 0.90f, true, null);
 
-        dialog.setOnShowListener(d -> {
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String password = etPass.getText() != null ? etPass.getText().toString().trim() : "";
-                int selectedIdx = spinner.getSelectedItemPosition();
-                int hours = scheduleHours[selectedIdx];
-                boolean includeMedia = switchMedia.isChecked();
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
+        if (btnCancel != null) btnCancel.setOnClickListener(v -> dialog.dismiss());
+        if (btnChangeFolder != null) {
+            btnChangeFolder.setOnClickListener(v -> {
+                dialog.dismiss();
+                AppLockManager.setExpectingActivityResult(true);
+                folderPickerLauncher.launch(null);
+            });
+        }
+        if (btnSave != null) {
+            btnSave.setOnClickListener(v -> {
+                String password = etPass != null && etPass.getText() != null
+                        ? etPass.getText().toString().trim() : "";
+                int hours = 0;
+                if (chipGroupSchedule != null) {
+                    int checkedId = chipGroupSchedule.getCheckedChipId();
+                    if (checkedId == R.id.chip_sched_daily) hours = 24;
+                    else if (checkedId == R.id.chip_sched_weekly) hours = 168;
+                    else if (checkedId == R.id.chip_sched_monthly) hours = 720;
+                }
+                boolean includeMedia = switchMedia != null && switchMedia.isChecked();
+                boolean singleFile = switchSingleFile != null && switchSingleFile.isChecked();
 
                 PreferenceUtil.setCloudBackupPassword(ctx, password);
                 PreferenceUtil.setCloudBackupIntervalHours(ctx, hours);
                 PreferenceUtil.setCloudBackupIncludeMedia(ctx, includeMedia);
+                PreferenceUtil.setCloudBackupSingleFile(ctx, singleFile);
 
                 applySchedule(hours);
                 runManualCloudBackup(includeMedia);
                 dialog.dismiss();
             });
-        });
-
-        BaseActivity.showDialog(ctx, dialog);
+        }
+        BaseActivity.ensureDialogInputVisibleAboveKeyboard(dialog, tilPass, etPass);
     }
 
     private void applySchedule(int intervalHours) {
@@ -2011,12 +2129,9 @@ public class HistoryFragment extends Fragment {
             return;
         }
 
-        String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                .format(new java.util.Date());
-        String filename = "notivault_backup_" + timestamp + ".vault";
-
+        boolean singleFileMode = PreferenceUtil.isCloudBackupSingleFile(ctx);
         androidx.documentfile.provider.DocumentFile newFile =
-                folder.createFile("application/octet-stream", filename);
+                com.zygisk_enc.notivault.util.BackupUtil.createCloudBackupTargetFile(folder, singleFileMode);
         if (newFile == null) {
             Toast.makeText(ctx, R.string.toast_backup_create_file_failed, Toast.LENGTH_LONG).show();
             return;
@@ -2028,6 +2143,8 @@ public class HistoryFragment extends Fragment {
         intent.putExtra("password", password != null ? password : "");
         intent.putExtra("includeMedia", includeMedia);
         intent.putExtra("isCloudBackup", true);
+        intent.putExtra("cloudFolderUri", folderUriStr);
+        intent.putExtra("singleFileMode", singleFileMode);
         androidx.core.content.ContextCompat.startForegroundService(ctx, intent);
 
         Toast.makeText(ctx, R.string.toast_export_started, Toast.LENGTH_LONG).show();
@@ -2039,6 +2156,10 @@ public class HistoryFragment extends Fragment {
     public void onResume() {
         super.onResume();
         viewJustCreated = false;
+        if (binding != null && searchBackPressedCallback != null) {
+            String query = binding.etSearch.getText() != null ? binding.etSearch.getText().toString().trim() : "";
+            searchBackPressedCallback.setEnabled(binding.etSearch.hasFocus() || !query.isEmpty());
+        }
         if (binding != null) {
             binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
             binding.swipeRefresh.setRefreshing(false);
@@ -2046,11 +2167,14 @@ public class HistoryFragment extends Fragment {
         if (adapter != null && getContext() != null) {
             Context ctx = requireContext();
             adapter.setShowReadUnreadStatus(PreferenceUtil.isShowReadUnreadEnabled(ctx));
+            adapter.setRedactionMode(PreferenceUtil.getContentRedactionMode(ctx));
             long currentBundlingVersion = PreferenceUtil.getBundlingConfigVersion(ctx);
-            if (currentBundlingVersion != lastRenderedBundlingVersion
+            boolean currentAppFilterActive = isAppFilterActive();
+            if ((currentBundlingVersion != lastRenderedBundlingVersion
+                    || currentAppFilterActive != lastRenderedAppFilterActive)
                     && lastRenderedRawList != null && !lastRenderedRawList.isEmpty()) {
                 final long gen = ++listBuildGeneration;
-                rebuildRenderedList(ctx, lastRenderedRawList, gen, currentBundlingVersion);
+                rebuildRenderedList(ctx, lastRenderedRawList, gen, currentBundlingVersion, currentAppFilterActive);
             }
         }
     }
@@ -2058,6 +2182,9 @@ public class HistoryFragment extends Fragment {
     @Override
     public void onPause() {
         super.onPause();
+        if (searchBackPressedCallback != null) {
+            searchBackPressedCallback.setEnabled(false);
+        }
         if (binding != null) {
             binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
             binding.swipeRefresh.setRefreshing(false);
@@ -2069,14 +2196,46 @@ public class HistoryFragment extends Fragment {
         if (getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).setToolbarScrollDate(null, false);
         }
+        if (activeMultiDateDialog != null) {
+            try {
+                if (activeMultiDateDialog.isShowing()) {
+                    activeMultiDateDialog.dismiss();
+                }
+            } catch (Exception ignored) {}
+            activeMultiDateDialog = null;
+        }
+        if (redactionPrefListener != null) {
+            if (getContext() != null) {
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .unregisterOnSharedPreferenceChangeListener(redactionPrefListener);
+            }
+            redactionPrefListener = null;
+        }
         if (searchDebounceRunnable != null) {
             searchDebounceHandler.removeCallbacks(searchDebounceRunnable);
+            searchDebounceRunnable = null;
         }
+        searchDebounceHandler.removeCallbacksAndMessages(null);
         if (binding != null) {
+            if (searchTextWatcher != null) {
+                binding.etSearch.removeTextChangedListener(searchTextWatcher);
+                searchTextWatcher = null;
+            }
+            if (emptyStateLayoutListener != null) {
+                binding.appBarHistory.removeOnLayoutChangeListener(emptyStateLayoutListener);
+                binding.getRoot().removeOnLayoutChangeListener(emptyStateLayoutListener);
+                emptyStateLayoutListener = null;
+            }
+            binding.cardSearchScrollDate.animate().cancel();
+            binding.recyclerView.animate().cancel();
+            binding.layoutFeedLoading.animate().cancel();
+            binding.emptyState.animate().cancel();
             binding.swipeRefresh.removeCallbacks(stopRefreshRunnable);
             binding.swipeRefresh.setRefreshing(false);
             binding.getRoot().removeCallbacks(showLoadingRunnable);
+            binding.recyclerView.setAdapter(null);
         }
+        adapter = null;
         super.onDestroyView();
         binding = null;
     }

@@ -52,6 +52,10 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             this.oldestTimestamp = !this.notifications.isEmpty() ? this.notifications.get(this.notifications.size() - 1).timestamp : 0;
         }
 
+        public int getUserId() {
+            return !notifications.isEmpty() ? notifications.get(0).userId : 0;
+        }
+
         public int getCount() {
             return notifications.size();
         }
@@ -108,6 +112,8 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     private final androidx.recyclerview.widget.AsyncListDiffer<ListItem> differ;
     private OnItemClickListener listener;
     private boolean showReadUnreadStatus = true;
+    private final java.util.concurrent.atomic.AtomicInteger redactionModeRef =
+            new java.util.concurrent.atomic.AtomicInteger(com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF);
 
     public void setShowReadUnreadStatus(boolean enabled) {
         if (this.showReadUnreadStatus != enabled) {
@@ -116,32 +122,83 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         }
     }
 
+    public void setRedactionMode(int mode) {
+        if (this.redactionModeRef.getAndSet(mode) != mode) {
+            int count = getItemCount();
+            if (count > 0) {
+                notifyItemRangeChanged(0, count);
+            }
+        }
+    }
+
     private static final DiffUtil.ItemCallback<ListItem> DIFF_CALLBACK = new DiffUtil.ItemCallback<ListItem>() {
         @Override
         public boolean areItemsTheSame(@NonNull ListItem oldItem, @NonNull ListItem newItem) {
             if (oldItem.type != newItem.type) return false;
             if (oldItem.type == ListItem.TYPE_HEADER) {
-                return oldItem.header.equals(newItem.header);
+                return java.util.Objects.equals(oldItem.header, newItem.header);
             } else if (oldItem.type == ListItem.TYPE_BUNDLE) {
-                return oldItem.bundle.packageName.equals(newItem.bundle.packageName) &&
-                       oldItem.bundle.latestTimestamp == newItem.bundle.latestTimestamp &&
-                       oldItem.bundle.getCount() == newItem.bundle.getCount();
+                if (oldItem.bundle == null || newItem.bundle == null) {
+                    return oldItem.bundle == null && newItem.bundle == null;
+                }
+                return java.util.Objects.equals(oldItem.bundle.packageName, newItem.bundle.packageName) &&
+                       oldItem.bundle.oldestTimestamp == newItem.bundle.oldestTimestamp &&
+                       oldItem.bundle.getUserId() == newItem.bundle.getUserId();
+            }
+            if (oldItem.entity == null || newItem.entity == null) {
+                return oldItem.entity == null && newItem.entity == null;
             }
             return oldItem.entity.id == newItem.entity.id;
         }
 
         @Override
         public boolean areContentsTheSame(@NonNull ListItem oldItem, @NonNull ListItem newItem) {
+            if (oldItem.type != newItem.type) return false;
             if (oldItem.type == ListItem.TYPE_HEADER) {
-                return oldItem.header.equals(newItem.header);
+                return java.util.Objects.equals(oldItem.header, newItem.header);
             } else if (oldItem.type == ListItem.TYPE_BUNDLE) {
-                return oldItem.bundle.getCount() == newItem.bundle.getCount() &&
-                       oldItem.bundle.latestTimestamp == newItem.bundle.latestTimestamp &&
-                       oldItem.bundle.getFavoriteCount() == newItem.bundle.getFavoriteCount();
+                NotificationBundle o = oldItem.bundle;
+                NotificationBundle n = newItem.bundle;
+                if (o == null || n == null) {
+                    return o == null && n == null;
+                }
+                NotificationEntity oHead = o.notifications.isEmpty() ? null : o.notifications.get(0);
+                NotificationEntity nHead = n.notifications.isEmpty() ? null : n.notifications.get(0);
+                return o.getCount() == n.getCount() &&
+                       o.latestTimestamp == n.latestTimestamp &&
+                       o.oldestTimestamp == n.oldestTimestamp &&
+                       o.getFavoriteCount() == n.getFavoriteCount() &&
+                       java.util.Objects.equals(o.appName, n.appName) &&
+                       (oHead == null ? nHead == null : (nHead != null &&
+                               oHead.id == nHead.id &&
+                               java.util.Objects.equals(oHead.title, nHead.title) &&
+                               java.util.Objects.equals(oHead.text, nHead.text) &&
+                               java.util.Objects.equals(oHead.bigText, nHead.bigText) &&
+                               java.util.Objects.equals(oHead.decryptedTitle, nHead.decryptedTitle) &&
+                               java.util.Objects.equals(oHead.decryptedText, nHead.decryptedText) &&
+                               java.util.Objects.equals(oHead.decryptedBigText, nHead.decryptedBigText)));
             }
             NotificationEntity o = oldItem.entity;
             NotificationEntity n = newItem.entity;
-            return o.id == n.id && o.isRead == n.isRead && o.isFavorite == n.isFavorite && o.duplicateCount == n.duplicateCount && o.timestamp == n.timestamp;
+            if (o == null || n == null) {
+                return o == null && n == null;
+            }
+            return o.id == n.id &&
+                   o.userId == n.userId &&
+                   o.isRead == n.isRead &&
+                   o.isFavorite == n.isFavorite &&
+                   o.duplicateCount == n.duplicateCount &&
+                   o.timestamp == n.timestamp &&
+                   java.util.Objects.equals(o.packageName, n.packageName) &&
+                   java.util.Objects.equals(o.appName, n.appName) &&
+                   java.util.Objects.equals(o.title, n.title) &&
+                   java.util.Objects.equals(o.text, n.text) &&
+                   java.util.Objects.equals(o.bigText, n.bigText) &&
+                   java.util.Objects.equals(o.decryptedTitle, n.decryptedTitle) &&
+                   java.util.Objects.equals(o.decryptedText, n.decryptedText) &&
+                   java.util.Objects.equals(o.decryptedBigText, n.decryptedBigText) &&
+                   java.util.Objects.equals(o.imagePath, n.imagePath) &&
+                   java.util.Objects.equals(o.bundleId, n.bundleId);
         }
     };
 
@@ -219,10 +276,105 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         if (holder instanceof HeaderViewHolder) {
             ((HeaderViewHolder) holder).bind(item.header);
         } else if (holder instanceof BundleViewHolder) {
-            ((BundleViewHolder) holder).bind(item.bundle, listener);
+            ((BundleViewHolder) holder).bind(item.bundle, listener, redactionModeRef);
         } else if (holder instanceof NotificationViewHolder) {
-            ((NotificationViewHolder) holder).bind(item.entity, listener, showReadUnreadStatus);
+            ((NotificationViewHolder) holder).bind(item.entity, listener, showReadUnreadStatus, redactionModeRef);
         }
+    }
+
+    private static boolean hasMediaAttachment(NotificationEntity entity) {
+        return entity != null && entity.imagePath != null && !entity.imagePath.trim().isEmpty();
+    }
+
+    private static boolean needsBackgroundDecryption(NotificationEntity entity, int redactionMode) {
+        if (entity == null) return false;
+        boolean redactTitle = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode);
+        boolean redactBody = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactBodyOrMedia(redactionMode);
+        if (redactTitle && redactBody) {
+            return false;
+        }
+        boolean needTitle = !redactTitle && entity.decryptedTitle == null && EncryptionHelper.isEncrypted(entity.title);
+        boolean needBody = !redactBody && (
+                (entity.decryptedText == null && EncryptionHelper.isEncrypted(entity.text))
+                        || (entity.decryptedBigText == null && EncryptionHelper.isEncrypted(entity.bigText)));
+        return needTitle || needBody;
+    }
+
+    private static String resolvePlainOrCached(String cached, String raw) {
+        if (cached != null) return cached;
+        return raw != null && !EncryptionHelper.isEncrypted(raw) ? raw : "";
+    }
+
+    private static void bindDecryptedTextViews(
+            NotificationEntity entity,
+            TextView tvTitle,
+            TextView tvText,
+            boolean isBundlePreview,
+            int redactionMode) {
+        Context ctx = tvTitle.getContext();
+        String redactedTitle = ctx.getString(R.string.redacted_title_placeholder);
+        String redactedBody = ctx.getString(R.string.redacted_body_placeholder);
+        String redactedMedia = ctx.getString(R.string.redacted_media_placeholder);
+        boolean hasMedia = hasMediaAttachment(entity);
+
+        String displayTitle = com.zygisk_enc.notivault.util.RedactionHelper.getDisplayTitle(
+                redactionMode,
+                entity.decryptedTitle,
+                entity.appName,
+                redactedTitle,
+                isBundlePreview);
+        boolean hideBodyWhenAllRedacted = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode);
+        String displayText = hideBodyWhenAllRedacted
+                ? ""
+                : com.zygisk_enc.notivault.util.RedactionHelper.getDisplayBody(
+                        redactionMode,
+                        entity.decryptedText,
+                        entity.decryptedBigText,
+                        redactedBody,
+                        redactedMedia,
+                        hasMedia);
+
+        tvTitle.setText(displayTitle);
+        tvTitle.setVisibility(View.VISIBLE);
+        if (displayText != null && !displayText.isEmpty()) {
+            tvText.setVisibility(View.VISIBLE);
+            tvText.setText(displayText);
+        } else {
+            tvText.setText("");
+            tvText.setVisibility(View.GONE);
+        }
+    }
+
+    private static void decryptEntityForViewsAsync(
+            NotificationEntity entity,
+            TextView tvTitle,
+            TextView tvText,
+            boolean isBundlePreview,
+            java.util.concurrent.atomic.AtomicInteger redactionModeRef) {
+        final long expectedId = entity.id;
+        final java.lang.ref.WeakReference<TextView> titleRef = new java.lang.ref.WeakReference<>(tvTitle);
+        final java.lang.ref.WeakReference<TextView> textRef = new java.lang.ref.WeakReference<>(tvText);
+        com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            if (entity.decryptedTitle == null) {
+                entity.decryptedTitle = EncryptionHelper.decrypt(entity.title);
+            }
+            if (entity.decryptedText == null) {
+                entity.decryptedText = EncryptionHelper.decrypt(entity.text);
+            }
+            if (entity.decryptedBigText == null) {
+                entity.decryptedBigText = EncryptionHelper.decrypt(entity.bigText);
+            }
+            mainHandler.post(() -> {
+                TextView boundTitle = titleRef.get();
+                TextView boundText = textRef.get();
+                if (boundTitle == null || boundText == null) return;
+                Object tag = boundTitle.getTag();
+                if (!(tag instanceof Long) || ((Long) tag) != expectedId) {
+                    return;
+                }
+                bindDecryptedTextViews(entity, boundTitle, boundText, isBundlePreview, redactionModeRef.get());
+            });
+        });
     }
 
     @Override
@@ -256,9 +408,10 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             btnFavorite = itemView.findViewById(R.id.btn_favorite);
         }
 
-        void bind(NotificationBundle bundle, OnItemClickListener listener) {
+        void bind(NotificationBundle bundle, OnItemClickListener listener, java.util.concurrent.atomic.AtomicInteger redactionModeRef) {
             if (bundle == null) return;
             Context ctx = itemView.getContext();
+            int redactionMode = redactionModeRef.get();
             tvAppName.setText(bundle.appName != null && !bundle.appName.isEmpty() ? bundle.appName : bundle.packageName);
             tvBundleTag.setText(ctx.getString(R.string.bundle_tag, bundle.getCount()));
             tvTime.setText(DateUtils.getTimeString(ctx, bundle.latestTimestamp));
@@ -267,26 +420,43 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             boolean isWork = com.zygisk_enc.notivault.util.ProfileUtil.isWorkProfile(ctx, bundleUserId);
             if (tvWorkBadge != null) {
                 tvWorkBadge.setVisibility(isWork ? View.VISIBLE : View.GONE);
+                if (isWork) {
+                    tvWorkBadge.setText(com.zygisk_enc.notivault.util.ProfileUtil.getProfileBadgeLabel(ctx, bundleUserId));
+                }
             }
 
             if (!bundle.notifications.isEmpty()) {
                 NotificationEntity latest = bundle.notifications.get(0);
-                String title = latest.decryptedTitle != null
-                        ? latest.decryptedTitle
-                        : (latest.title != null ? EncryptionHelper.decrypt(latest.title) : "");
-                String text = latest.decryptedText != null
-                        ? latest.decryptedText
-                        : (latest.text != null ? EncryptionHelper.decrypt(latest.text) : "");
-                String bigText = latest.decryptedBigText != null
-                        ? latest.decryptedBigText
-                        : (latest.bigText != null ? EncryptionHelper.decrypt(latest.bigText) : null);
-                String displayContent = bigText != null && !bigText.isEmpty() ? bigText : text;
-
-                tvPreviewTitle.setText(title != null && !title.isEmpty() ? title : (latest.appName != null ? latest.appName : ""));
-                tvPreviewText.setText(displayContent != null ? displayContent : "");
-                tvPreviewTitle.setVisibility(View.VISIBLE);
-                tvPreviewText.setVisibility(View.VISIBLE);
+                tvPreviewTitle.setTag(latest.id);
+                tvPreviewText.setTag(latest.id);
+                if (needsBackgroundDecryption(latest, redactionMode)) {
+                    boolean redactTitle = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode);
+                    boolean redactBody = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactBodyOrMedia(redactionMode);
+                    tvPreviewTitle.setText(redactTitle
+                            ? ctx.getString(R.string.redacted_title_placeholder)
+                            : (latest.appName != null ? latest.appName : ""));
+                    tvPreviewTitle.setVisibility(View.VISIBLE);
+                    if (redactTitle) {
+                        tvPreviewText.setText("");
+                        tvPreviewText.setVisibility(View.GONE);
+                    } else {
+                        tvPreviewText.setText(redactBody ? ctx.getString(R.string.redacted_body_placeholder) : "");
+                        tvPreviewText.setVisibility(View.VISIBLE);
+                    }
+                    decryptEntityForViewsAsync(latest, tvPreviewTitle, tvPreviewText, true, redactionModeRef);
+                } else {
+                    if (!com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode)) {
+                        latest.decryptedTitle = resolvePlainOrCached(latest.decryptedTitle, latest.title);
+                    }
+                    if (!com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactBodyOrMedia(redactionMode)) {
+                        latest.decryptedText = resolvePlainOrCached(latest.decryptedText, latest.text);
+                        latest.decryptedBigText = resolvePlainOrCached(latest.decryptedBigText, latest.bigText);
+                    }
+                    bindDecryptedTextViews(latest, tvPreviewTitle, tvPreviewText, true, redactionMode);
+                }
             } else {
+                tvPreviewTitle.setTag(null);
+                tvPreviewText.setTag(null);
                 tvPreviewTitle.setVisibility(View.GONE);
                 tvPreviewText.setVisibility(View.GONE);
             }
@@ -369,8 +539,11 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             btnFavorite = itemView.findViewById(R.id.btn_favorite);
         }
 
-        void bind(NotificationEntity entity, OnItemClickListener listener, boolean showReadUnreadStatus) {
+        void bind(NotificationEntity entity, OnItemClickListener listener, boolean showReadUnreadStatus, java.util.concurrent.atomic.AtomicInteger redactionModeRef) {
             Context context = itemView.getContext();
+            int redactionMode = redactionModeRef.get();
+            boolean redactTitle = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode);
+            boolean redactBodyAndMedia = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactBodyOrMedia(redactionMode);
 
             // App icon loading with memory-safe AppIconLoader
             com.zygisk_enc.notivault.util.AppIconLoader.getInstance(context).loadInto(
@@ -381,32 +554,45 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             boolean isWork = com.zygisk_enc.notivault.util.ProfileUtil.isWorkProfile(context, entity.userId);
             if (tvWorkBadge != null) {
                 tvWorkBadge.setVisibility(isWork ? View.VISIBLE : View.GONE);
+                if (isWork) {
+                    tvWorkBadge.setText(com.zygisk_enc.notivault.util.ProfileUtil.getProfileBadgeLabel(context, entity.userId));
+                }
             }
 
-            // Decrypt fields with cache
-            if (entity.decryptedTitle == null) {
-                entity.decryptedTitle = EncryptionHelper.decrypt(entity.title);
-            }
-            if (entity.decryptedText == null) {
-                entity.decryptedText = EncryptionHelper.decrypt(entity.text);
-            }
-            if (entity.decryptedBigText == null) {
-                entity.decryptedBigText = EncryptionHelper.decrypt(entity.bigText);
-            }
-
-            tvTitle.setText(entity.decryptedTitle);
-
-            String displayText = (entity.decryptedBigText != null && !entity.decryptedBigText.isEmpty())
-                    ? entity.decryptedBigText : entity.decryptedText;
-            if (displayText != null && !displayText.isEmpty()) {
-                tvText.setVisibility(View.VISIBLE);
-                tvText.setText(displayText);
+            // Never run AES-GCM decryption on the UI thread if an encrypted entity was not pre-decrypted.
+            tvTitle.setTag(entity.id);
+            tvText.setTag(entity.id);
+            if (needsBackgroundDecryption(entity, redactionMode)) {
+                tvTitle.setText(redactTitle
+                        ? context.getString(R.string.redacted_title_placeholder)
+                        : (entity.decryptedTitle != null ? entity.decryptedTitle : ""));
+                if (redactBodyAndMedia && !redactTitle) {
+                    tvText.setVisibility(View.VISIBLE);
+                    tvText.setText(hasMediaAttachment(entity)
+                            ? context.getString(R.string.redacted_media_placeholder)
+                            : context.getString(R.string.redacted_body_placeholder));
+                } else {
+                    tvText.setText("");
+                    tvText.setVisibility(View.GONE);
+                }
+                decryptEntityForViewsAsync(entity, tvTitle, tvText, false, redactionModeRef);
             } else {
-                tvText.setVisibility(View.GONE);
+                if (!redactTitle && entity.decryptedTitle == null && !EncryptionHelper.isEncrypted(entity.title)) {
+                    entity.decryptedTitle = entity.title;
+                }
+                if (!redactBodyAndMedia) {
+                    if (entity.decryptedText == null && !EncryptionHelper.isEncrypted(entity.text)) {
+                        entity.decryptedText = entity.text;
+                    }
+                    if (entity.decryptedBigText == null && !EncryptionHelper.isEncrypted(entity.bigText)) {
+                        entity.decryptedBigText = entity.bigText;
+                    }
+                }
+                bindDecryptedTextViews(entity, tvTitle, tvText, false, redactionMode);
             }
 
-            // Bind image (if any) asynchronously
-            if (entity.imagePath != null && !entity.imagePath.isEmpty()) {
+            // Bind image (if any) asynchronously, unless body/media redaction is active
+            if (!redactBodyAndMedia && entity.imagePath != null && !entity.imagePath.isEmpty()) {
                 ivNotificationImage.setVisibility(View.VISIBLE);
                 final String firstPath = entity.imagePath.contains("|") 
                         ? entity.imagePath.split("\\|")[0].trim() 
@@ -418,9 +604,14 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                     ivNotificationImage.setImageBitmap(cachedBitmap);
                 } else {
                     ivNotificationImage.setImageDrawable(null);
-                    
+                    final java.lang.ref.WeakReference<ImageView> imageViewRef = new java.lang.ref.WeakReference<>(ivNotificationImage);
+
                     imageExecutor.execute(() -> {
                         try {
+                            ImageView preCheck = imageViewRef.get();
+                            if (preCheck == null || !firstPath.equals(preCheck.getTag())) {
+                                return;
+                            }
                             java.io.File file = new java.io.File(firstPath);
                             byte[] decryptedBytes = EncryptionHelper.decryptFile(file);
                             if (decryptedBytes != null) {
@@ -444,10 +635,11 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                                 Bitmap bitmap = BitmapFactory.decodeByteArray(decryptedBytes, 0, decryptedBytes.length, options);
                                 if (bitmap != null) {
                                     imageCache.put(firstPath, bitmap);
-                                    
+
                                     mainHandler.post(() -> {
-                                        if (firstPath.equals(ivNotificationImage.getTag())) {
-                                            ivNotificationImage.setImageBitmap(bitmap);
+                                        ImageView targetIv = imageViewRef.get();
+                                        if (targetIv != null && firstPath.equals(targetIv.getTag())) {
+                                            targetIv.setImageBitmap(bitmap);
                                         }
                                     });
                                 }
@@ -459,6 +651,7 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                 }
             } else {
                 ivNotificationImage.setTag(null);
+                ivNotificationImage.setImageDrawable(null);
                 ivNotificationImage.setVisibility(View.GONE);
             }
 
@@ -471,13 +664,29 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                 tvDuplicateCount.setVisibility(View.GONE);
             }
 
-            // Visual difference for read/unread
-            if (showReadUnreadStatus) {
-                card.setStrokeWidth(entity.isRead ? 0 : 3);
-                tvTitle.setAlpha(entity.isRead ? 0.7f : 1.0f);
-            } else {
-                card.setStrokeWidth(0);
+            // Visual difference for read/unread while keeping consistent Material 3 glass borders
+            int glassBg = com.google.android.material.color.MaterialColors.getColor(
+                    itemView, R.attr.glassSurface, android.graphics.Color.TRANSPARENT);
+            int glassBgHigh = com.google.android.material.color.MaterialColors.getColor(
+                    itemView, R.attr.glassSurfaceHigh, glassBg);
+            int glassBorder = com.google.android.material.color.MaterialColors.getColor(
+                    itemView, R.attr.glassStroke, android.graphics.Color.GRAY);
+            int glassBorderUnread = com.google.android.material.color.MaterialColors.getColor(
+                    itemView, R.attr.glassStrokeTonal, glassBorder);
+            float density = context.getResources().getDisplayMetrics().density;
+            int strokeDefaultPx = Math.max(1, Math.round(density));
+            int strokeUnreadPx = Math.max(2, Math.round(2f * density));
+
+            if (showReadUnreadStatus && !entity.isRead) {
+                card.setCardBackgroundColor(glassBgHigh);
+                card.setStrokeColor(glassBorderUnread);
+                card.setStrokeWidth(strokeUnreadPx);
                 tvTitle.setAlpha(1.0f);
+            } else {
+                card.setCardBackgroundColor(glassBg);
+                card.setStrokeColor(glassBorder);
+                card.setStrokeWidth(strokeDefaultPx);
+                tvTitle.setAlpha(showReadUnreadStatus ? 0.72f : 1.0f);
             }
 
             // Bind Favorite Icon with sleek visual distinction

@@ -14,12 +14,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.zygisk_enc.notivault.AppRuleEditActivity;
 import com.zygisk_enc.notivault.BaseActivity;
 import com.zygisk_enc.notivault.MainActivity;
+import com.zygisk_enc.notivault.MediaCleanupActivity;
 import com.zygisk_enc.notivault.R;
 import com.zygisk_enc.notivault.adapter.AppFilterAdapter;
 import com.zygisk_enc.notivault.database.AppSummary;
@@ -40,6 +40,7 @@ public class AppsFragment extends Fragment {
     private AppFilterAdapter adapter;
     private OnBackPressedCallback backPressedCallback;
     private OnBackPressedCallback searchBackPressedCallback;
+    private TextWatcher searchTextWatcher;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -62,12 +63,35 @@ public class AppsFragment extends Fragment {
         adapter = new AppFilterAdapter();
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerView.setItemViewCacheSize(25);
+        viewModel.getBatchDeleteResultMessage().observe(getViewLifecycleOwner(), message -> {
+            if (message != null && !message.isEmpty() && getContext() != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                viewModel.clearBatchDeleteResultMessage();
+            }
+        });
         binding.recyclerView.setAdapter(adapter);
 
         // System back navigation callback when selection mode is active
         backPressedCallback = new OnBackPressedCallback(false) {
             @Override
+            public void handleOnBackProgressed(@NonNull androidx.activity.BackEventCompat backEvent) {
+                if (binding != null) {
+                    BaseActivity.applyPredictiveBackTransform(binding.layoutBatchActions, backEvent, 0.05f, 14f, 0.28f);
+                }
+            }
+
+            @Override
+            public void handleOnBackCancelled() {
+                if (binding != null) {
+                    BaseActivity.resetPredictiveBackTransform(binding.layoutBatchActions, true);
+                }
+            }
+
+            @Override
             public void handleOnBackPressed() {
+                if (binding != null) {
+                    BaseActivity.resetPredictiveBackTransform(binding.layoutBatchActions, false);
+                }
                 exitSelectionMode();
             }
         };
@@ -75,8 +99,23 @@ public class AppsFragment extends Fragment {
 
         searchBackPressedCallback = new OnBackPressedCallback(false) {
             @Override
+            public void handleOnBackProgressed(@NonNull androidx.activity.BackEventCompat backEvent) {
+                if (binding != null) {
+                    BaseActivity.applyPredictiveBackTransform(binding.tilSearchApps, backEvent, 0.04f, 12f, 0.25f);
+                }
+            }
+
+            @Override
+            public void handleOnBackCancelled() {
+                if (binding != null) {
+                    BaseActivity.resetPredictiveBackTransform(binding.tilSearchApps, true);
+                }
+            }
+
+            @Override
             public void handleOnBackPressed() {
                 if (binding == null) return;
+                BaseActivity.resetPredictiveBackTransform(binding.tilSearchApps, false);
                 binding.etSearchApps.setText("");
                 binding.etSearchApps.clearFocus();
                 android.view.inputmethod.InputMethodManager imm = 
@@ -97,10 +136,7 @@ public class AppsFragment extends Fragment {
             }
         });
 
-        adapter.setOnAppClickListener(summary -> {
-            viewModel.setFilterPackage(summary.packageName);
-            Navigation.findNavController(view).navigate(R.id.navigation_history);
-        });
+        adapter.setOnAppClickListener(this::openAppLogs);
 
         adapter.setOnAppLongClickListener(this::showAppActionsDialog);
 
@@ -108,6 +144,12 @@ public class AppsFragment extends Fragment {
         binding.btnTriggerDeleteApps.setOnClickListener(v -> {
             if (adapter.getItemCount() == 0) return;
             toggleSelectionMode();
+        });
+
+        // Media gallery & cleanup button beside Delete
+        binding.btnOpenMedia.setOnClickListener(v -> {
+            if (!isAdded()) return;
+            startActivity(new Intent(requireContext(), MediaCleanupActivity.class));
         });
 
         // Selection changed listener
@@ -129,7 +171,7 @@ public class AppsFragment extends Fragment {
 
         // Delete selected button
         binding.btnDeleteSelected.setOnClickListener(v -> {
-            Set<String> selected = adapter.getSelectedPackages();
+            List<AppSummary> selected = adapter.getSelectedApps();
             if (selected.isEmpty()) return;
 
             Runnable proceedWithDeletion = () -> {
@@ -142,12 +184,11 @@ public class AppsFragment extends Fragment {
                         .setTitle(R.string.delete_app_logs_title)
                         .setMessage(message)
                         .setPositiveButton(R.string.delete, (dialog, which) -> {
-                            viewModel.deleteByPackages(new ArrayList<>(selected));
-                            exitSelectionMode();
                             String toastMsg = count == 1
                                     ? getString(R.string.toast_deleted_apps_logs_singular, count)
                                     : getString(R.string.toast_deleted_apps_logs_plural, count);
-                            Toast.makeText(requireContext(), toastMsg, Toast.LENGTH_SHORT).show();
+                            viewModel.deleteByAppSummaries(selected, toastMsg);
+                            exitSelectionMode();
                         })
                         .setNegativeButton(R.string.cancel, null));
             };
@@ -155,11 +196,15 @@ public class AppsFragment extends Fragment {
             proceedWithDeletion.run();
         });
 
-        binding.etSearchApps.addTextChangedListener(new TextWatcher() {
+        if (searchTextWatcher != null) {
+            binding.etSearchApps.removeTextChangedListener(searchTextWatcher);
+        }
+        searchTextWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (binding == null || adapter == null) return;
                 String q = s != null ? s.toString().trim() : "";
                 adapter.filter(q);
                 if (binding.cardAppsTotalBadge != null) {
@@ -179,7 +224,8 @@ public class AppsFragment extends Fragment {
             }
             @Override
             public void afterTextChanged(Editable s) {}
-        });
+        };
+        binding.etSearchApps.addTextChangedListener(searchTextWatcher);
 
         viewModel.getAppSummaries().observe(getViewLifecycleOwner(), summaries -> {
             if (summaries == null || summaries.isEmpty()) {
@@ -205,6 +251,9 @@ public class AppsFragment extends Fragment {
     private void setupSortingChips() {
         binding.chipGroupSort.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
+            if (binding != null && binding.appBarApps != null) {
+                binding.appBarApps.setExpanded(true, true);
+            }
             int checkedId = checkedIds.get(0);
 
             if (checkedId == R.id.chip_sort_volume) {
@@ -234,15 +283,13 @@ public class AppsFragment extends Fragment {
                 .setItems(options, (dialog, which) -> {
                     switch (which) {
                         case 0:
-                            viewModel.setFilterPackage(summary.packageName);
-                            if (getView() != null) {
-                                Navigation.findNavController(getView()).navigate(R.id.navigation_history);
-                            }
+                            openAppLogs(summary);
                             break;
                         case 1:
                             Intent ruleIntent = new Intent(requireContext(), AppRuleEditActivity.class);
                             ruleIntent.putExtra(AppRuleEditActivity.EXTRA_PACKAGE_NAME, summary.packageName);
                             ruleIntent.putExtra(AppRuleEditActivity.EXTRA_APP_NAME, appName);
+                            ruleIntent.putExtra(AppRuleEditActivity.EXTRA_USER_ID, summary.userId);
                             startActivity(ruleIntent);
                             break;
                         case 2:
@@ -277,84 +324,35 @@ public class AppsFragment extends Fragment {
 
     private void showAppAutoDeletePicker(AppSummary summary) {
         int globalDays = PreferenceUtil.getGlobalAutoDeleteDays(requireContext());
-        String globalLabel = globalDays == 0 ? getString(R.string.chip_rule_never_delete) : getString(R.string.chip_rule_x_days, globalDays);
+        Integer currentRule = PreferenceUtil.getAppAutoDeleteRule(requireContext(), summary.packageName, summary.userId);
+        String displayName = (summary.appName != null && !summary.appName.isEmpty())
+                ? summary.appName
+                : summary.packageName;
+        String subtitle = com.zygisk_enc.notivault.util.ProfileUtil.isWorkProfile(requireContext(), summary.userId)
+                ? summary.packageName + " • " + getString(R.string.badge_work)
+                : summary.packageName;
 
-        String[] options = new String[]{
-                getString(R.string.retention_use_global_default, globalLabel),
-                getString(R.string.retention_after_1_day),
-                getString(R.string.retention_after_x_days, 2),
-                getString(R.string.retention_after_x_days, 3),
-                getString(R.string.retention_after_x_days, 7),
-                getString(R.string.retention_after_x_days, 14),
-                getString(R.string.retention_after_x_days, 30),
-                getString(R.string.retention_never_delete),
-                getString(R.string.retention_custom_days)
-        };
-
-        Integer currentRule = PreferenceUtil.getAppAutoDeleteRule(requireContext(), summary.packageName);
-        int selectedIdx = 0;
-        if (currentRule == null) selectedIdx = 0;
-        else if (currentRule == 1) selectedIdx = 1;
-        else if (currentRule == 2) selectedIdx = 2;
-        else if (currentRule == 3) selectedIdx = 3;
-        else if (currentRule == 7) selectedIdx = 4;
-        else if (currentRule == 14) selectedIdx = 5;
-        else if (currentRule == 30) selectedIdx = 6;
-        else if (currentRule == -1) selectedIdx = 7;
-        else selectedIdx = 8;
-
-        BaseActivity.showDialog(requireContext(), new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(getString(R.string.retention_dialog_title_format, (summary.appName != null ? summary.appName : summary.packageName)))
-                .setSingleChoiceItems(options, selectedIdx, (d, which) -> {
-                    d.dismiss();
-                    switch (which) {
-                        case 0:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, null);
-                            Toast.makeText(requireContext(), R.string.toast_using_global_default, Toast.LENGTH_SHORT).show();
-                            break;
-                        case 1:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 1);
-                            Toast.makeText(requireContext(), R.string.toast_auto_delete_set_1_day, Toast.LENGTH_SHORT).show();
-                            break;
-                        case 2:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 2);
-                            Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, 2), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 3:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 3);
-                            Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, 3), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 4:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 7);
-                            Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, 7), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 5:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 14);
-                            Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, 14), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 6:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, 30);
-                            Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, 30), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 7:
-                            PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, -1);
-                            Toast.makeText(requireContext(), R.string.toast_never_auto_delete, Toast.LENGTH_SHORT).show();
-                            break;
-                        case 8:
-                            int currentCustom = (currentRule != null && currentRule > 0) ? currentRule : 7;
-                            AutoDeleteDialogHelper.showCustomDaysDialog(requireContext(), currentCustom, days -> {
-                                int saveVal = days <= 0 ? -1 : days;
-                                PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, saveVal);
-                                if (saveVal == -1) {
-                                    Toast.makeText(requireContext(), R.string.toast_never_auto_delete, Toast.LENGTH_SHORT).show();
-                                } else {
-                                    Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, days), Toast.LENGTH_SHORT).show();
-                                }
-                            });
-                            break;
+        AutoDeleteDialogHelper.showAppRetentionSheet(
+                requireContext(),
+                summary.packageName,
+                summary.userId,
+                displayName,
+                subtitle,
+                globalDays,
+                currentRule,
+                newRule -> {
+                    PreferenceUtil.setAppAutoDeleteRule(requireContext(), summary.packageName, summary.userId, newRule);
+                    if (newRule == null) {
+                        Toast.makeText(requireContext(), R.string.toast_using_global_default, Toast.LENGTH_SHORT).show();
+                    } else if (newRule == -1) {
+                        Toast.makeText(requireContext(), R.string.toast_never_auto_delete, Toast.LENGTH_SHORT).show();
+                    } else if (newRule == 1) {
+                        Toast.makeText(requireContext(), R.string.toast_auto_delete_set_1_day, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(requireContext(), getString(R.string.toast_auto_delete_set_x_days, newRule), Toast.LENGTH_SHORT).show();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null));
+                }
+        );
     }
 
     private void confirmClearAppLogs(AppSummary summary) {
@@ -363,8 +361,9 @@ public class AppsFragment extends Fragment {
                 .setTitle(R.string.delete_app_logs_title)
                 .setMessage(getString(R.string.confirm_delete_app_logs_message, summary.count, appName))
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
-                    viewModel.deleteByPackages(Collections.singletonList(summary.packageName));
-                    Toast.makeText(requireContext(), getString(R.string.toast_cleared_logs_for_app, appName), Toast.LENGTH_SHORT).show();
+                    viewModel.deleteByAppSummaries(
+                            Collections.singletonList(summary),
+                            getString(R.string.toast_cleared_logs_for_app, appName));
                 })
                 .setNegativeButton(R.string.cancel, null));
     }
@@ -380,12 +379,20 @@ public class AppsFragment extends Fragment {
     }
 
     private void toggleSelectionMode() {
+        if (binding == null) return;
         boolean next = !adapter.isSelectionMode();
+        if (binding.getRoot() instanceof ViewGroup) {
+            androidx.transition.TransitionManager.beginDelayedTransition(
+                    (ViewGroup) binding.getRoot(),
+                    new androidx.transition.AutoTransition().setDuration(180));
+        }
         adapter.setSelectionMode(next);
         binding.layoutBatchActions.setVisibility(next ? View.VISIBLE : View.GONE);
         binding.btnTriggerDeleteApps.setVisibility(next ? View.GONE : View.VISIBLE);
+        binding.btnOpenMedia.setVisibility(next ? View.GONE : View.VISIBLE);
         backPressedCallback.setEnabled(next);
         if (next) {
+            binding.appBarApps.setExpanded(true, true);
             binding.cbSelectAll.setChecked(false);
             binding.tvSelectedCount.setText(getString(R.string.selected_count_format, 0));
             binding.btnDeleteSelected.setEnabled(false);
@@ -393,23 +400,69 @@ public class AppsFragment extends Fragment {
         }
     }
 
+    private void openAppLogs(AppSummary summary) {
+        if (summary == null || summary.packageName == null) return;
+        // Disable search Back interception immediately so the ViewPager2 transition to
+        // Logs does not momentarily consume Back on AppsFragment before onPause runs.
+        if (searchBackPressedCallback != null) {
+            searchBackPressedCallback.setEnabled(false);
+        }
+        viewModel.showAppLogs(summary.packageName);
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).navigateToTab(MainActivity.TAB_HISTORY, true);
+        }
+    }
+
     private void exitSelectionMode() {
+        if (binding == null) return;
+        if (binding.getRoot() instanceof ViewGroup) {
+            androidx.transition.TransitionManager.beginDelayedTransition(
+                    (ViewGroup) binding.getRoot(),
+                    new androidx.transition.AutoTransition().setDuration(180));
+        }
         adapter.setSelectionMode(false);
         binding.layoutBatchActions.setVisibility(View.GONE);
         binding.btnTriggerDeleteApps.setVisibility(View.VISIBLE);
+        binding.btnOpenMedia.setVisibility(View.VISIBLE);
         backPressedCallback.setEnabled(false);
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        if (backPressedCallback != null && adapter != null) {
+            backPressedCallback.setEnabled(adapter.isSelectionMode());
+        }
+        if (searchBackPressedCallback != null && binding != null) {
+            String q = binding.etSearchApps.getText() != null ? binding.etSearchApps.getText().toString().trim() : "";
+            searchBackPressedCallback.setEnabled(binding.etSearchApps.hasFocus() || !q.isEmpty());
+        }
         if (viewModel != null) {
             viewModel.refreshAppSummaries();
         }
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+        if (backPressedCallback != null) {
+            backPressedCallback.setEnabled(false);
+        }
+        if (searchBackPressedCallback != null) {
+            searchBackPressedCallback.setEnabled(false);
+        }
+    }
+
+    @Override
     public void onDestroyView() {
+        if (binding != null) {
+            if (searchTextWatcher != null) {
+                binding.etSearchApps.removeTextChangedListener(searchTextWatcher);
+                searchTextWatcher = null;
+            }
+            binding.recyclerView.setAdapter(null);
+        }
+        adapter = null;
         super.onDestroyView();
         binding = null;
     }

@@ -11,7 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import com.zygisk_enc.notivault.R;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,11 +45,13 @@ public class AnalyticsDistributionChartView extends View {
     private OnBarSelectedListener listener;
 
     private Paint barPaint;
+    private Paint barStrokePaint;
     private Paint peakPaint;
     private Paint selectedPaint;
     private Paint emptyBarPaint;
     private Paint textPaint;
     private Paint gridPaint;
+    private final RectF barRect = new RectF();
 
     private float animationProgress = 1.0f;
     private ValueAnimator animator;
@@ -57,6 +59,7 @@ public class AnalyticsDistributionChartView extends View {
     private int primaryColor;
     private int peakColor;
     private int barNormalColor;
+    private int barStrokeColor;
     private int barEmptyColor;
     private int textColor;
     private int gridColor;
@@ -93,15 +96,18 @@ public class AnalyticsDistributionChartView extends View {
             peakColor = 0xFF7D5260;
         }
 
-        // Normal bar (Primary Container)
-        if (context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, tv, true)) {
-            barNormalColor = tv.data;
+        // Translucent frosted glass bar fill & specular rim
+        barNormalColor = ColorUtils.setAlphaComponent(primaryColor, 140);
+        if (context.getTheme().resolveAttribute(R.attr.glassStrokeTonal, tv, true)) {
+            barStrokeColor = tv.data;
         } else {
-            barNormalColor = 0xFFEADDFF;
+            barStrokeColor = ColorUtils.setAlphaComponent(primaryColor, 200);
         }
 
-        // Empty track (Surface Variant)
-        if (context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceVariant, tv, true)) {
+        // Empty track (frosted glass low)
+        if (context.getTheme().resolveAttribute(R.attr.glassSurfaceLow, tv, true)) {
+            barEmptyColor = tv.data;
+        } else if (context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceVariant, tv, true)) {
             barEmptyColor = tv.data;
         } else {
             barEmptyColor = 0xFFE7E0EC;
@@ -114,8 +120,10 @@ public class AnalyticsDistributionChartView extends View {
             textColor = 0xFF49454F;
         }
 
-        // Grid
-        if (context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOutlineVariant, tv, true)) {
+        // Grid hairline
+        if (context.getTheme().resolveAttribute(R.attr.glassStroke, tv, true)) {
+            gridColor = tv.data;
+        } else if (context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOutlineVariant, tv, true)) {
             gridColor = tv.data;
         } else {
             gridColor = 0xFFCAC4D0;
@@ -123,6 +131,11 @@ public class AnalyticsDistributionChartView extends View {
 
         barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         barPaint.setColor(barNormalColor);
+
+        barStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        barStrokePaint.setStyle(Paint.Style.STROKE);
+        barStrokePaint.setStrokeWidth(dpToPx(1));
+        barStrokePaint.setColor(barStrokeColor);
 
         peakPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         peakPaint.setColor(peakColor);
@@ -162,6 +175,15 @@ public class AnalyticsDistributionChartView extends View {
             invalidate();
         });
         animator.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (animator != null) {
+            animator.cancel();
+            animator = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     public void setOnBarSelectedListener(OnBarSelectedListener listener) {
@@ -209,7 +231,7 @@ public class AnalyticsDistributionChartView extends View {
             float currentBarHeight = targetBarHeight * animationProgress;
             float y = baselineY - currentBarHeight;
 
-            RectF rect = new RectF(x, y, x + barWidth, baselineY);
+            barRect.set(x, y, x + barWidth, baselineY);
 
             Paint paint;
             if (i == selectedIndex) {
@@ -222,10 +244,20 @@ public class AnalyticsDistributionChartView extends View {
                 paint = emptyBarPaint;
             }
 
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
+            canvas.drawRoundRect(barRect, cornerRadius, cornerRadius, paint);
+            if (i != selectedIndex && !(item.isPeak && item.count > 0) && item.count > 0) {
+                canvas.drawRoundRect(barRect, cornerRadius, cornerRadius, barStrokePaint);
+            }
 
-            // Draw label every step (e.g. every 6th bar for 24 hours, or every day for 7 days)
-            boolean shouldDrawLabel = (count <= 7) || (i % 6 == 0) || (i == count - 1);
+            // Draw label cleanly for 7 (daily/weekday), 12 (monthly), 24 (hourly), or 30 (monthly days)
+            boolean shouldDrawLabel;
+            if (count <= 7) {
+                shouldDrawLabel = true;
+            } else if (count <= 14) {
+                shouldDrawLabel = (i % 2 == 0);
+            } else {
+                shouldDrawLabel = (i % 6 == 0) || (i == count - 1);
+            }
             if (shouldDrawLabel && item.label != null) {
                 canvas.drawText(item.label, x + (barWidth / 2f), height - dpToPx(6), textPaint);
             }
@@ -236,7 +268,21 @@ public class AnalyticsDistributionChartView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         if (items.isEmpty()) return super.onTouchEvent(event);
 
-        if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                performClick();
+            }
+        }
+
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
             float touchX = event.getX();
             int width = getWidth();
             float paddingLeft = dpToPx(8);
@@ -259,6 +305,11 @@ public class AnalyticsDistributionChartView extends View {
             }
         }
         return true;
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     private float dpToPx(float dp) {

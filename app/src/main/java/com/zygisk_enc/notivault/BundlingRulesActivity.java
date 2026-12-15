@@ -79,6 +79,22 @@ public class BundlingRulesActivity extends BaseActivity {
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
+        binding.appBarBundling.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((b - t) != (ob - ot)) {
+                int headerHeight = Math.max(0, b - t);
+                binding.layoutEmpty.setPadding(
+                        binding.layoutEmpty.getPaddingLeft(),
+                        binding.layoutEmpty.getPaddingTop(),
+                        binding.layoutEmpty.getPaddingRight(),
+                        headerHeight);
+                binding.layoutLoading.setPadding(
+                        binding.layoutLoading.getPaddingLeft(),
+                        binding.layoutLoading.getPaddingTop(),
+                        binding.layoutLoading.getPaddingRight(),
+                        headerHeight);
+            }
+        });
+
         adapter = new BundlingAdapter();
         binding.recyclerBundlingApps.setLayoutManager(new LinearLayoutManager(this));
         binding.recyclerBundlingApps.setAdapter(adapter);
@@ -146,19 +162,17 @@ public class BundlingRulesActivity extends BaseActivity {
             adapter.notifyDataSetChanged();
         });
 
-        binding.btnBundleAll.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        binding.btnBundleAll.setOnClickListener(v -> BaseActivity.showDialog(this, new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.bundling_dialog_bundle_all_title)
                 .setMessage(R.string.bundling_dialog_bundle_all_message)
                 .setPositiveButton(R.string.action_bundle_all, (d, w) -> performBundleAll())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
+                .setNegativeButton(android.R.string.cancel, null)));
 
-        binding.btnDebundleAll.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        binding.btnDebundleAll.setOnClickListener(v -> BaseActivity.showDialog(this, new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.bundling_dialog_debundle_all_title)
                 .setMessage(R.string.bundling_dialog_debundle_all_message)
                 .setPositiveButton(R.string.action_debundle_all, (d, w) -> performDebundleAll())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     private void performBundleAll() {
@@ -252,6 +266,7 @@ public class BundlingRulesActivity extends BaseActivity {
         suppressMasterListener = true;
         binding.switchGlobalBundling.setChecked(globalEnabled);
         suppressMasterListener = false;
+        binding.cardBundlingPausedBanner.setVisibility(globalEnabled ? View.GONE : View.VISIBLE);
         binding.tvMasterDesc.setText(globalEnabled
                 ? R.string.bundling_master_toggle_desc_on
                 : R.string.bundling_master_toggle_desc_off);
@@ -270,6 +285,7 @@ public class BundlingRulesActivity extends BaseActivity {
 
         binding.chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
+            binding.appBarBundling.setExpanded(true, true);
             int id = checkedIds.get(0);
             if (id == R.id.chip_user_apps) {
                 currentFilter = FILTER_USER;
@@ -289,64 +305,22 @@ public class BundlingRulesActivity extends BaseActivity {
         binding.recyclerBundlingApps.setVisibility(View.GONE);
         binding.layoutEmpty.setVisibility(View.GONE);
 
-        AppExecutor.execute(() -> {
-            PackageManager pm = getPackageManager();
-            List<AppBundleItem> loaded = new ArrayList<>();
-            Set<String> personalPackages = new HashSet<>();
-            Set<String> seenWorkPackages = new HashSet<>();
-            boolean hasWorkApps = false;
+        com.zygisk_enc.notivault.util.InstalledAppsRepository.getInstance(this).loadApps(snapshot -> {
+            if (isFinishing() || isDestroyed() || binding == null) return;
 
-            List<ApplicationInfo> apps = pm.getInstalledApplications(0);
-            for (ApplicationInfo appInfo : apps) {
-                String pkg = appInfo.packageName;
-                if (pkg == null || pkg.equals(getPackageName()) || !personalPackages.add(pkg)) {
-                    continue;
-                }
-                boolean isSystem = (appInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
-                String label = pm.getApplicationLabel(appInfo).toString();
-                loaded.add(new AppBundleItem(pkg, label, isSystem, false, 0));
+            allApps.clear();
+            for (com.zygisk_enc.notivault.util.InstalledAppsRepository.InstalledAppEntry entry : snapshot.allSortedApps) {
+                allApps.add(new AppBundleItem(
+                        entry.packageName,
+                        entry.appName,
+                        entry.isSystem,
+                        entry.isWorkProfile,
+                        entry.userId
+                ));
             }
-
-            try {
-                LauncherApps launcherApps = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
-                if (launcherApps != null) {
-                    List<UserHandle> profiles = ProfileUtil.getAllProfiles(this);
-                    for (UserHandle profile : profiles) {
-                        int uid = ProfileUtil.getUserId(profile);
-                        if (ProfileUtil.isWorkProfile(this, uid)) {
-                            List<LauncherActivityInfo> actList = launcherApps.getActivityList(null, profile);
-                            if (actList != null) {
-                                for (LauncherActivityInfo act : actList) {
-                                    String pkg = act.getApplicationInfo().packageName;
-                                    if (pkg == null || pkg.equals(getPackageName()) || !seenWorkPackages.add(pkg)) {
-                                        continue;
-                                    }
-                                    boolean isSystem = (act.getApplicationInfo().flags & ApplicationInfo.FLAG_SYSTEM) != 0;
-                                    String label = ProfileUtil.getAppLabel(this, pkg, uid, act.getLabel().toString());
-                                    loaded.add(new AppBundleItem(pkg, label, isSystem, true, uid));
-                                    hasWorkApps = true;
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
-
-            loaded.sort((a, b) -> {
-                int cmp = a.appName.compareToIgnoreCase(b.appName);
-                if (cmp != 0) return cmp;
-                return Boolean.compare(a.isWorkProfile, b.isWorkProfile);
-            });
-
-            final boolean showWorkChip = hasWorkApps;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                allApps.clear();
-                allApps.addAll(loaded);
-                binding.layoutLoading.setVisibility(View.GONE);
-                binding.chipWorkApps.setVisibility(showWorkChip ? View.VISIBLE : View.GONE);
-                applyFilter();
-            });
+            binding.layoutLoading.setVisibility(View.GONE);
+            binding.chipWorkApps.setVisibility(!snapshot.workApps.isEmpty() ? View.VISIBLE : View.GONE);
+            applyFilter();
         });
     }
 
@@ -447,7 +421,7 @@ public class BundlingRulesActivity extends BaseActivity {
             boolean ruleAllowed = PreferenceUtil.isAppBundlingAllowedByRule(BundlingRulesActivity.this, item.packageName);
 
             holder.binding.tvAppName.setText(item.appName);
-            holder.binding.tvPackageName.setText(item.packageName);
+            holder.binding.tvWorkBadge.setVisibility(item.isWorkProfile ? View.VISIBLE : View.GONE);
 
             AppIconLoader.getInstance(BundlingRulesActivity.this).loadInto(
                     holder.binding.ivAppIcon,

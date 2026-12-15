@@ -45,22 +45,29 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             }
     );
 
+    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final ActivityResultLauncher<String[]> importBackupLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(),
             uri -> {
                 AppLockManager.setExpectingActivityResult(false);
                 if (uri != null) {
+                    android.content.Context ctx = getContext();
+                    if (ctx == null) return;
+                    final android.content.Context appCtx = ctx.getApplicationContext();
+                    final java.lang.ref.WeakReference<SettingsFragment> selfRef = new java.lang.ref.WeakReference<>(this);
                     com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
-                        boolean encrypted = com.zygisk_enc.notivault.util.BackupUtil.isBackupEncrypted(requireContext(), uri);
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
-                                if (encrypted) {
-                                    showImportPasswordDialog(uri);
-                                } else {
-                                    startImportService(uri, "");
-                                }
-                            });
-                        }
+                        boolean encrypted = com.zygisk_enc.notivault.util.BackupUtil.isBackupEncrypted(appCtx, uri);
+                        mainHandler.post(() -> {
+                            SettingsFragment f = selfRef.get();
+                            if (f == null || !f.isAdded() || f.getActivity() == null || f.getActivity().isFinishing()) {
+                                return;
+                            }
+                            if (encrypted) {
+                                f.showImportPasswordDialog(uri);
+                            } else {
+                                f.startImportService(uri, "");
+                            }
+                        });
                     });
                 }
             }
@@ -80,19 +87,34 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
 
     private void showExportOptionsDialog(Uri uri) {
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_export_backup, null);
+        View tilPassword = view.findViewById(R.id.til_export_password);
         TextInputEditText tietPassword = view.findViewById(R.id.tiet_export_password);
         MaterialSwitch switchIncludeMedia = view.findViewById(R.id.switch_include_media);
+        View btnClose = view.findViewById(R.id.btn_export_close);
+        View btnCancel = view.findViewById(R.id.btn_export_cancel);
+        View btnConfirm = view.findViewById(R.id.btn_export_confirm);
 
         final boolean[] exportCompleted = new boolean[]{false};
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setView(view)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.export_button, null)
-                .create();
+        android.app.Dialog dialog = BaseActivity.showFrostedCardDialog(
+                requireContext(),
+                view,
+                0.90f,
+                true,
+                () -> {
+                    if (!exportCompleted[0] && getContext() != null) {
+                        try {
+                            requireContext().getContentResolver().delete(uri, null, null);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                });
 
-        dialog.setOnShowListener(d -> {
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
+        if (btnCancel != null) btnCancel.setOnClickListener(v -> dialog.dismiss());
+        if (btnConfirm != null) {
+            btnConfirm.setOnClickListener(v -> {
                 String password = tietPassword.getText() != null ? tietPassword.getText().toString().trim() : "";
                 boolean includeMedia = switchIncludeMedia.isChecked();
 
@@ -103,45 +125,36 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
                 androidx.core.content.ContextCompat.startForegroundService(requireContext(), intent);
 
                 exportCompleted[0] = true;
-                Toast.makeText(requireContext(), 
-                        R.string.toast_export_started, 
+                Toast.makeText(requireContext(),
+                        R.string.toast_export_started,
                         Toast.LENGTH_LONG).show();
                 dialog.dismiss();
             });
-        });
-
-        dialog.setOnDismissListener(d -> {
-            if (!exportCompleted[0]) {
-                try {
-                    requireContext().getContentResolver().delete(uri, null, null);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        });
-
-        BaseActivity.showDialog(requireContext(), dialog);
+        }
+        BaseActivity.ensureDialogInputVisibleAboveKeyboard(dialog, tilPassword, tietPassword);
     }
 
     private void showImportPasswordDialog(Uri uri) {
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_import_backup, null);
+        View tilPassword = view.findViewById(R.id.til_import_password);
         TextInputEditText tietPassword = view.findViewById(R.id.tiet_import_password);
+        View btnClose = view.findViewById(R.id.btn_import_close);
+        View btnCancel = view.findViewById(R.id.btn_import_cancel);
+        View btnConfirm = view.findViewById(R.id.btn_import_confirm);
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setView(view)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.decrypt_and_import, null)
-                .create();
+        android.app.Dialog dialog = BaseActivity.showFrostedCardDialog(
+                requireContext(), view, 0.90f, true, null);
 
-        dialog.setOnShowListener(d -> {
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
+        if (btnCancel != null) btnCancel.setOnClickListener(v -> dialog.dismiss());
+        if (btnConfirm != null) {
+            btnConfirm.setOnClickListener(v -> {
                 String password = tietPassword.getText() != null ? tietPassword.getText().toString().trim() : "";
                 startImportService(uri, password);
                 dialog.dismiss();
             });
-        });
-
-        BaseActivity.showDialog(requireContext(), dialog);
+        }
+        BaseActivity.ensureDialogInputVisibleAboveKeyboard(dialog, tilPassword, tietPassword);
     }
 
     @Override
@@ -149,8 +162,14 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         super.onViewCreated(view, savedInstanceState);
         androidx.recyclerview.widget.RecyclerView rv = getListView();
         if (rv != null) {
-            rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), 
-                          rv.getPaddingBottom() + (int) (120 * getResources().getDisplayMetrics().density));
+            float density = getResources().getDisplayMetrics().density;
+            rv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            rv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+            rv.setPadding(
+                    rv.getPaddingLeft(),
+                    rv.getPaddingTop(),
+                    rv.getPaddingRight(),
+                    rv.getPaddingBottom() + (int) (120 * density));
             rv.setClipToPadding(false);
         }
     }
@@ -173,7 +192,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             });
         }
 
-        // Notification Access preference
+        // Notification Access preference (kept on main Settings)
         Preference notifAccessPref = findPreference("notification_access");
         if (notifAccessPref != null) {
             notifAccessPref.setOnPreferenceClickListener(pref -> {
@@ -182,15 +201,29 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             });
         }
 
-        // Unified Auto-Delete History preference
-        Preference autoDeleteHistoryPref = findPreference("auto_delete_history");
-        if (autoDeleteHistoryPref != null) {
-            updateAutoDeleteSummary(autoDeleteHistoryPref);
-            autoDeleteHistoryPref.setOnPreferenceClickListener(pref -> {
-                startActivity(new Intent(requireContext(), com.zygisk_enc.notivault.AutoDeleteRulesActivity.class));
+        // Capture sub-page hub
+        Preference captureHubPref = findPreference("settings_capture_hub");
+        if (captureHubPref != null) {
+            captureHubPref.setOnPreferenceClickListener(pref -> {
+                com.zygisk_enc.notivault.SettingsSubPageActivity.launch(
+                        requireContext(),
+                        com.zygisk_enc.notivault.SettingsSubPageActivity.PAGE_CAPTURE);
                 return true;
             });
         }
+        SettingsSummaryHelper.updateCaptureHubSummary(this);
+
+        // Rules sub-page hub
+        Preference rulesHubPref = findPreference("settings_rules_hub");
+        if (rulesHubPref != null) {
+            rulesHubPref.setOnPreferenceClickListener(pref -> {
+                com.zygisk_enc.notivault.SettingsSubPageActivity.launch(
+                        requireContext(),
+                        com.zygisk_enc.notivault.SettingsSubPageActivity.PAGE_RULES);
+                return true;
+            });
+        }
+        SettingsSummaryHelper.updateRulesHubSummary(this);
 
         // App language preference
         ListPreference languagePref = findPreference("app_language");
@@ -248,11 +281,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         if (biometricPref != null) {
             biometricPref.setOnPreferenceChangeListener((preference, newValue) -> {
                 boolean isEnabling = (boolean) newValue;
-                if (widgetFilterAuthPref != null) {
-                    widgetFilterAuthPref.setEnabled(isEnabling);
-                }
                 if (!isEnabling) {
-                    // Require identity verification to disable master security lock
+                    // Require identity verification before disabling master security lock or widget auth
                     verifyBiometricsToProceed(() -> {
                         if (preference instanceof SwitchPreferenceCompat) {
                             ((SwitchPreferenceCompat) preference).setChecked(false);
@@ -261,7 +291,10 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
                             widgetFilterAuthPref.setEnabled(false);
                         }
                     }, getString(R.string.auth_disable_lock));
-                    return false; // Intercept: don't toggle yet
+                    return false; // Intercept: don't toggle until authentication succeeds
+                }
+                if (widgetFilterAuthPref != null) {
+                    widgetFilterAuthPref.setEnabled(true);
                 }
                 return true; // Let enabling proceed directly
             });
@@ -284,16 +317,6 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
                         );
                     }
                 }
-                return true;
-            });
-        }
-
-        // Extended Metadata Capture switch
-        Preference metadataCapturePref = findPreference("capture_extended_metadata");
-        if (metadataCapturePref != null) {
-            metadataCapturePref.setOnPreferenceChangeListener((preference, newValue) -> {
-                boolean enabled = (boolean) newValue;
-                PreferenceUtil.setExtendedMetadataEnabled(requireContext(), enabled);
                 return true;
             });
         }
@@ -327,48 +350,19 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             });
         }
 
-        // Global notification bundling toggle & per-app manager
-        SwitchPreferenceCompat bundlingEnabledPref = findPreference("bundling_enabled");
-        if (bundlingEnabledPref != null) {
-            bundlingEnabledPref.setOnPreferenceChangeListener((preference, newValue) -> {
-                boolean enabled = (boolean) newValue;
-                bundlingEnabledPref.setSummary(enabled
-                        ? R.string.pref_bundling_enabled_summary_on
-                        : R.string.pref_bundling_enabled_summary_off);
-                if (enabled) {
-                    Toast.makeText(requireContext(), R.string.toast_bundling_started, Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(requireContext(), R.string.toast_bundling_disabled, Toast.LENGTH_SHORT).show();
-                }
-                com.zygisk_enc.notivault.util.BundleManager.setGlobalBundlingEnabled(
+        Preference profileSwitcherPref = findPreference("profile_switcher_modes");
+        if (profileSwitcherPref != null) {
+            profileSwitcherPref.setOnPreferenceClickListener(pref -> {
+                if (!isAdded()) return true;
+                NotificationViewModel vm = new ViewModelProvider(requireActivity()).get(NotificationViewModel.class);
+                com.zygisk_enc.notivault.util.ProfileSwitcherDialogHelper.show(
                         requireContext(),
-                        enabled,
-                        new com.zygisk_enc.notivault.util.BundleManager.BundlingCallback() {
-                            @Override public void onProgress(int progress) {}
-                            @Override
-                            public void onComplete() {
-                                if (enabled && getActivity() != null && isAdded()) {
-                                    getActivity().runOnUiThread(() -> {
-                                        if (getContext() != null) {
-                                            Toast.makeText(getContext(), R.string.toast_bundling_complete, Toast.LENGTH_SHORT).show();
-                                        }
-                                    });
-                                }
-                            }
-                            @Override public void onError(Exception e) {}
-                        });
+                        vm,
+                        this::updateProfileSwitcherSummary);
                 return true;
             });
         }
-
-        Preference bundlingRulesPref = findPreference("bundling_rules");
-        if (bundlingRulesPref != null) {
-            bundlingRulesPref.setOnPreferenceClickListener(pref -> {
-                startActivity(new Intent(requireContext(), com.zygisk_enc.notivault.BundlingRulesActivity.class));
-                return true;
-            });
-        }
-        updateBundlingSummaries();
+        updateProfileSwitcherSummary();
 
         // Favorites click listener
         Preference favoritesPref = findPreference("favorites_list");
@@ -377,7 +371,10 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
                 NotificationViewModel viewModel = new ViewModelProvider(requireActivity()).get(NotificationViewModel.class);
                 viewModel.setFilterPackage(null);
                 viewModel.setFilterFavorites(true);
-                androidx.navigation.Navigation.findNavController(requireView()).navigate(R.id.navigation_history);
+                if (getActivity() instanceof com.zygisk_enc.notivault.MainActivity) {
+                    ((com.zygisk_enc.notivault.MainActivity) getActivity())
+                            .navigateToTab(com.zygisk_enc.notivault.MainActivity.TAB_HISTORY, true);
+                }
                 return true;
             });
         }
@@ -391,21 +388,12 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             });
         }
 
-        // App Rules click listener
-        Preference rulesPref = findPreference("app_rules");
-        if (rulesPref != null) {
-            rulesPref.setOnPreferenceClickListener(pref -> {
-                Intent intent = new Intent(requireContext(), com.zygisk_enc.notivault.AppRulesActivity.class);
-                startActivity(intent);
-                return true;
-            });
-        }
-
-        // Master Wipe Vault click listener
-        Preference masterWipePref = findPreference("master_wipe_vault");
-        if (masterWipePref != null) {
-            masterWipePref.setOnPreferenceClickListener(pref -> {
-                showMasterWipeDialog();
+        // Wipe Media click listener
+        Preference wipeMediaPref = findPreference("wipe_media");
+        if (wipeMediaPref != null) {
+            wipeMediaPref.setOnPreferenceClickListener(pref -> {
+                if (!isAdded()) return true;
+                startActivity(new Intent(requireContext(), com.zygisk_enc.notivault.MediaCleanupActivity.class));
                 return true;
             });
         }
@@ -420,87 +408,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         }
     }
 
-    private void showMasterWipeDialog() {
-        if (!isAdded()) return;
-
-        Context ctx = requireContext();
-        int errorColor = com.google.android.material.color.MaterialColors.getColor(
-                ctx, com.google.android.material.R.attr.colorError, 0xFFB00020);
-        android.graphics.drawable.Drawable warningDrawable =
-                androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_warning);
-        if (warningDrawable != null) {
-            warningDrawable = warningDrawable.mutate();
-            warningDrawable.setTint(errorColor);
-        }
-
-        new MaterialAlertDialogBuilder(ctx)
-                .setIcon(warningDrawable)
-                .setTitle(R.string.master_wipe_confirm_title)
-                .setMessage(R.string.master_wipe_confirm_message)
-                .setPositiveButton(R.string.master_wipe_action_wipe, (d, w) -> {
-                    boolean isBiometricEnabled = PreferenceManager.getDefaultSharedPreferences(requireContext())
-                            .getBoolean("biometric_lock", false);
-                    if (isBiometricEnabled) {
-                        verifyBiometricsToProceed(this::performMasterWipe, getString(R.string.master_wipe_confirm_title));
-                    } else {
-                        performMasterWipe();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void performMasterWipe() {
-        if (!isAdded()) return;
-
-        Context ctx = requireContext();
-        int errorColor = com.google.android.material.color.MaterialColors.getColor(
-                ctx, com.google.android.material.R.attr.colorError, 0xFFB00020);
-
-        android.view.View dialogView = getLayoutInflater().inflate(R.layout.dialog_database_migration, null);
-        android.widget.ImageView ivIcon = dialogView.findViewById(R.id.iv_migration_icon);
-        android.widget.TextView tvTitle = dialogView.findViewById(R.id.tv_migration_title);
-        android.widget.TextView tvMessage = dialogView.findViewById(R.id.tv_migration_message);
-        com.google.android.material.progressindicator.LinearProgressIndicator progressIndicator =
-                dialogView.findViewById(R.id.progress_migration);
-        android.widget.TextView tvProgressText = dialogView.findViewById(R.id.tv_migration_progress_text);
-
-        if (ivIcon != null) {
-            ivIcon.setImageResource(R.drawable.ic_warning);
-            ivIcon.setImageTintList(android.content.res.ColorStateList.valueOf(errorColor));
-        }
-        tvTitle.setText(R.string.master_wipe_confirm_title);
-        tvTitle.setTextColor(errorColor);
-        tvMessage.setText(R.string.master_wipe_progress);
-        progressIndicator.setIndeterminate(true);
-        progressIndicator.setIndicatorColor(errorColor);
-        tvProgressText.setVisibility(android.view.View.GONE);
-
-        androidx.appcompat.app.AlertDialog progressDialog = new MaterialAlertDialogBuilder(requireContext())
-                .setView(dialogView)
-                .setCancelable(false)
-                .create();
-        progressDialog.setCanceledOnTouchOutside(false);
-        progressDialog.show();
-
-        com.zygisk_enc.notivault.util.MasterWipeHelper.executeMasterWipe(requireContext(), () -> {
-            if (progressDialog.isShowing()) {
-                progressDialog.dismiss();
-            }
-            if (isAdded()) {
-                Toast.makeText(requireContext(), R.string.master_wipe_success, Toast.LENGTH_LONG).show();
-                try {
-                    NotificationViewModel viewModel = new ViewModelProvider(requireActivity()).get(NotificationViewModel.class);
-                    viewModel.resetAllFilters();
-                    viewModel.refreshAppSummaries();
-                } catch (Exception ignored) {}
-            }
-        });
-    }
-
     private void showAboutDialog() {
         if (getContext() == null) return;
-        String versionName = "3.0.0";
+        String versionName = "3.1.1";
         try {
             versionName = requireContext().getPackageManager().getPackageInfo(requireContext().getPackageName(), 0).versionName;
         } catch (Exception ignored) {}
@@ -508,7 +418,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setIcon(R.mipmap.ic_launcher)
                 .setTitle(R.string.pref_about_title)
-                .setMessage("Notification Vault v" + versionName + "\n\nEncrypted, private local notification log manager.\n\n• Zero Tracking & No Ads\n• Local AES-256 KeyStore Encryption\n• Work & Personal Profile Isolation\n• Instant Fast Search & Smart Bundling\n\nOpen-source project under GNU General Public License v3.0 (GPLv3).")
+                .setMessage("Notification Vault v" + versionName + "\n\nEncrypted, private local notification log manager.\n\n• Material 3 Glass UI & Flowing Navigation\n• Media Grid, Swipe Viewer & Selective Media Capture\n• Local AES-256 KeyStore Encryption\n• Work & Personal Profile Isolation\n• Instant Fast Search & Smart Bundling\n\nOpen-source project under GNU General Public License v3.0 (GPLv3).")
                 .setPositiveButton("GitHub", (dialog, which) -> {
                     try {
                         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/snap24/notification-vault"));
@@ -564,11 +474,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         super.onResume();
         PreferenceManager.getDefaultSharedPreferences(requireContext())
                 .registerOnSharedPreferenceChangeListener(this);
-        Preference autoDeleteHistoryPref = findPreference("auto_delete_history");
-        if (autoDeleteHistoryPref != null) {
-            updateAutoDeleteSummary(autoDeleteHistoryPref);
-        }
-        updateBundlingSummaries();
+        SettingsSummaryHelper.updateCaptureHubSummary(this);
+        SettingsSummaryHelper.updateRulesHubSummary(this);
+        updateProfileSwitcherSummary();
     }
 
     @Override
@@ -584,75 +492,61 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
             if (getActivity() != null) {
                 getActivity().recreate();
             }
-        } else if ("auto_delete_days".equals(key) || "auto_delete_app_rules".equals(key)) {
-            Preference autoDeleteHistoryPref = findPreference("auto_delete_history");
-            if (autoDeleteHistoryPref != null) {
-                updateAutoDeleteSummary(autoDeleteHistoryPref);
+        } else if ("capture_enabled".equals(key)
+                || PreferenceUtil.KEY_MEDIA_CAPTURE_ENABLED.equals(key)
+                || "capture_extended_metadata".equals(key)) {
+            if ("capture_enabled".equals(key)) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                    android.service.quicksettings.TileService.requestListeningState(
+                            requireContext(),
+                            new android.content.ComponentName(requireContext(), com.zygisk_enc.notivault.service.NotiVaultTileService.class));
+                }
+                com.zygisk_enc.notivault.util.QuickAccessNotificationHelper.sync(requireContext());
             }
-        } else if ("capture_enabled".equals(key)) {
-            // Notify the QS tile to refresh its state from the updated preference
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                android.service.quicksettings.TileService.requestListeningState(
-                    requireContext(),
-                    new android.content.ComponentName(requireContext(), com.zygisk_enc.notivault.service.NotiVaultTileService.class)
-                );
+            SettingsSummaryHelper.updateCaptureHubSummary(this);
+        } else if ("bundling_enabled".equals(key)
+                || PreferenceUtil.KEY_DUPLICATE_STACKING_ENABLED.equals(key)
+                || "auto_delete_days".equals(key)) {
+            SettingsSummaryHelper.updateRulesHubSummary(this);
+        } else if (PreferenceUtil.KEY_PROFILE_SWITCH_MODES.equals(key)
+                || PreferenceUtil.KEY_ACTIVE_PROFILE_MODE.equals(key)
+                || "force_show_work_profile".equals(key)) {
+            updateProfileSwitcherSummary();
+        } else if (PreferenceUtil.KEY_REDACT_CONTENT.equals(key)
+                || PreferenceUtil.KEY_REDACT_CONTENT_LEVEL.equals(key)) {
+            if (PreferenceUtil.KEY_REDACT_CONTENT.equals(key)) {
+                SwitchPreferenceCompat redactPref = findPreference(PreferenceUtil.KEY_REDACT_CONTENT);
+                boolean isRedacted = PreferenceUtil.isContentRedactionEnabled(requireContext());
+                if (redactPref != null && redactPref.isChecked() != isRedacted) {
+                    redactPref.setChecked(isRedacted);
+                }
             }
-        } else if ("qs_tile_enabled".equals(key)) {
-            boolean tileEnabled = sharedPreferences.getBoolean("qs_tile_enabled", false);
-            PreferenceUtil.setTileServiceEnabled(requireContext(), tileEnabled);
-        } else if ("bundling_enabled".equals(key) || "bundling_default_all".equals(key)
-                || "bundling_excluded_packages".equals(key) || "bundling_included_packages".equals(key)) {
-            updateBundlingSummaries();
+            com.zygisk_enc.notivault.widget.NotificationFeedService.invalidateWidgetDecryptedCaches();
+            com.zygisk_enc.notivault.widget.WidgetHelper.updateAllWidgets(requireContext());
         }
     }
 
-    private void updateBundlingSummaries() {
+    private void updateProfileSwitcherSummary() {
         if (getContext() == null) return;
-        boolean globalEnabled = PreferenceUtil.isBundlingEnabled(requireContext());
+        Preference pref = findPreference("profile_switcher_modes");
+        if (pref == null) return;
+        boolean hasMultiProfile = com.zygisk_enc.notivault.util.ProfileUtil.hasWorkProfile(requireContext());
+        pref.setVisible(hasMultiProfile);
+        if (!hasMultiProfile) return;
 
-        Preference bundlingSwitchPref = findPreference("bundling_enabled");
-        if (bundlingSwitchPref instanceof SwitchPreferenceCompat) {
-            ((SwitchPreferenceCompat) bundlingSwitchPref).setChecked(globalEnabled);
-            bundlingSwitchPref.setSummary(globalEnabled
-                    ? R.string.pref_bundling_enabled_summary_on
-                    : R.string.pref_bundling_enabled_summary_off);
+        java.util.List<Integer> enabled = PreferenceUtil.getEnabledProfileSwitchModes(requireContext());
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < enabled.size(); i++) {
+            if (i > 0) sb.append(" · ");
+            sb.append(com.zygisk_enc.notivault.util.ProfileUtil.getProfileModeCompactTag(
+                    requireContext(), enabled.get(i)));
         }
-
-        Preference bundlingRulesPref = findPreference("bundling_rules");
-        if (bundlingRulesPref != null) {
-            boolean defaultAll = PreferenceUtil.isBundlingDefaultAll(requireContext());
-            if (defaultAll) {
-                int excludedCount = PreferenceUtil.getBundlingExcludedPackages(requireContext()).size();
-                if (excludedCount > 0) {
-                    bundlingRulesPref.setSummary(getString(R.string.pref_bundling_rules_summary_excluded, excludedCount));
-                } else {
-                    bundlingRulesPref.setSummary(R.string.pref_bundling_rules_summary_all);
-                }
-            } else {
-                int includedCount = PreferenceUtil.getBundlingIncludedPackages(requireContext()).size();
-                if (includedCount > 0) {
-                    bundlingRulesPref.setSummary(getString(R.string.pref_bundling_rules_summary_included, includedCount));
-                } else {
-                    bundlingRulesPref.setSummary(R.string.pref_bundling_rules_summary_none);
-                }
-            }
-        }
+        pref.setSummary(sb.toString());
     }
 
-    private void updateAutoDeleteSummary(Preference pref) {
-        if (pref == null || getContext() == null) return;
-        int globalDays = PreferenceUtil.getGlobalAutoDeleteDays(requireContext());
-        java.util.Map<String, Integer> appRules = PreferenceUtil.getAppAutoDeleteRules(requireContext());
-        int customCount = appRules.size();
-
-        String globalLabel = globalDays == 0 ? getString(R.string.never)
-                : globalDays == 1 ? getString(R.string.after_1_day)
-                : getString(R.string.after_x_days, globalDays);
-
-        if (customCount > 0) {
-            pref.setSummary(getString(R.string.auto_delete_summary_format, globalLabel, customCount));
-        } else {
-            pref.setSummary(getString(R.string.auto_delete_summary_simple, globalLabel));
-        }
+    @Override
+    public void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 }

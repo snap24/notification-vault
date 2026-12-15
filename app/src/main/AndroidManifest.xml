@@ -13,11 +13,14 @@
     <application
         android:name=".NotiVaultApp"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.NotiVault">
 
@@ -35,6 +38,12 @@
             android:name=".ToastHistoryActivity"
             android:exported="false"
             android:label="Toast Logs" />
+
+        <activity
+            android:name=".ToastAppFilterActivity"
+            android:exported="false"
+            android:label="@string/filter_by_app"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".util.AuthActionActivity"
@@ -72,6 +81,35 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".MediaCleanupActivity"
+            android:exported="false"
+            android:label="@string/action_media"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".AppMediaGalleryActivity"
+            android:exported="false"
+            android:label="@string/action_media"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MediaCaptureRulesActivity"
+            android:exported="false"
+            android:label="@string/media_capture_rules_title"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".DuplicateStackingRulesActivity"
+            android:exported="false"
+            android:label="@string/duplicate_stacking_rules_title"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".SettingsSubPageActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".AppRuleEditActivity"
             android:exported="false"
             android:label="Edit Capture Rule"
@@ -81,7 +119,8 @@
             android:name=".widget.WidgetConfigAuthActivity"
             android:exported="true"
             android:theme="@style/Theme.NotiVault.Transparent"
-            android:launchMode="singleInstance"
+            android:launchMode="standard"
+            android:taskAffinity=""
             android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -138,7 +177,6 @@
             android:label="Quick Capture">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.zygisk_enc.notivault.widget.ACTION_TOGGLE_CAPTURE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -152,8 +190,6 @@
             android:label="Recent Notifications">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.zygisk_enc.notivault.widget.ACTION_REFRESH_FEED" />
-                <action android:name="com.zygisk_enc.notivault.widget.ACTION_SWITCH_PROFILE_FEED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -172,8 +208,6 @@
             android:label="Vault Dashboard">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.zygisk_enc.notivault.widget.ACTION_TOGGLE_CAPTURE_DASHBOARD" />
-                <action android:name="com.zygisk_enc.notivault.widget.ACTION_SWITCH_PROFILE_DASHBOARD" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -193,6 +227,15 @@
             android:name=".service.ClearAllService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".service.BootCompletedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

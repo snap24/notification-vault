@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.zygisk_enc.notivault.R;
 import com.zygisk_enc.notivault.database.AppSummary;
@@ -42,7 +43,7 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
 
     private List<AppSummary> fullList = new ArrayList<>();
     private final List<AppSummary> filteredList = new ArrayList<>();
-    private final Set<String> selectedPackages = new HashSet<>();
+    private final Map<String, AppSummary> selectedApps = new java.util.LinkedHashMap<>();
     private boolean isSelectionMode = false;
     private int currentSortMode = SORT_NAME_ASC;
     private String currentQuery = "";
@@ -67,33 +68,48 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
         return isSelectionMode;
     }
 
+    private static String selectionKey(AppSummary summary) {
+        if (summary == null || summary.packageName == null) return "";
+        return summary.packageName + "#" + summary.userId;
+    }
+
     public void setSelectionMode(boolean selectionMode) {
         if (this.isSelectionMode != selectionMode) {
             this.isSelectionMode = selectionMode;
             if (!selectionMode) {
-                selectedPackages.clear();
+                selectedApps.clear();
             }
             notifyDataSetChanged();
         }
     }
 
     public Set<String> getSelectedPackages() {
-        return new HashSet<>(selectedPackages);
+        Set<String> pkgs = new HashSet<>();
+        for (AppSummary s : selectedApps.values()) {
+            if (s != null && s.packageName != null) {
+                pkgs.add(s.packageName);
+            }
+        }
+        return pkgs;
+    }
+
+    public List<AppSummary> getSelectedApps() {
+        return new ArrayList<>(selectedApps.values());
     }
 
     public void selectAll() {
-        selectedPackages.clear();
+        selectedApps.clear();
         for (AppSummary s : filteredList) {
-            selectedPackages.add(s.packageName);
+            selectedApps.put(selectionKey(s), s);
         }
         notifyDataSetChanged();
         if (selectionListener != null) {
-            selectionListener.onSelectionChanged(selectedPackages.size(), filteredList.size());
+            selectionListener.onSelectionChanged(selectedApps.size(), filteredList.size());
         }
     }
 
     public void deselectAll() {
-        selectedPackages.clear();
+        selectedApps.clear();
         notifyDataSetChanged();
         if (selectionListener != null) {
             selectionListener.onSelectionChanged(0, filteredList.size());
@@ -101,7 +117,7 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
     }
 
     public int getSelectedCount() {
-        return selectedPackages.size();
+        return selectedApps.size();
     }
 
     public void setSortMode(int sortMode) {
@@ -130,7 +146,7 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
     }
 
     public void filter(String query) {
-        this.currentQuery = query != null ? query.trim().toLowerCase() : "";
+        this.currentQuery = query != null ? query.trim().toLowerCase(java.util.Locale.getDefault()) : "";
         publishFiltered(buildFiltered(fullList, currentQuery), false);
     }
 
@@ -165,8 +181,8 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
             return result;
         }
         for (AppSummary summary : full) {
-            String name = summary.appName != null ? summary.appName.toLowerCase() : "";
-            String pkg = summary.packageName != null ? summary.packageName.toLowerCase() : "";
+            String name = summary.appName != null ? summary.appName.toLowerCase(java.util.Locale.getDefault()) : "";
+            String pkg = summary.packageName != null ? summary.packageName.toLowerCase(java.util.Locale.getDefault()) : "";
             if (name.contains(query) || pkg.contains(query)) {
                 result.add(summary);
             }
@@ -199,16 +215,23 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
     @Override
     public void onBindViewHolder(@NonNull AppViewHolder holder, int position) {
         AppSummary summary = filteredList.get(position);
-        holder.bind(summary, isSelectionMode, selectedPackages.contains(summary.packageName),
+        String key = selectionKey(summary);
+        holder.bind(summary, isSelectionMode, selectedApps.containsKey(key),
                 clickListener, longClickListener, () -> {
-            if (selectedPackages.contains(summary.packageName)) {
-                selectedPackages.remove(summary.packageName);
-            } else {
-                selectedPackages.add(summary.packageName);
+            int adapterPos = holder.getBindingAdapterPosition();
+            if (adapterPos == RecyclerView.NO_POSITION || adapterPos >= filteredList.size()) {
+                return;
             }
-            notifyItemChanged(position);
+            AppSummary current = filteredList.get(adapterPos);
+            String currentKey = selectionKey(current);
+            if (selectedApps.containsKey(currentKey)) {
+                selectedApps.remove(currentKey);
+            } else {
+                selectedApps.put(currentKey, current);
+            }
+            notifyItemChanged(adapterPos);
             if (selectionListener != null) {
-                selectionListener.onSelectionChanged(selectedPackages.size(), filteredList.size());
+                selectionListener.onSelectionChanged(selectedApps.size(), filteredList.size());
             }
         });
     }
@@ -219,6 +242,7 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
     }
 
     static class AppViewHolder extends RecyclerView.ViewHolder {
+        private final MaterialCardView cardApp;
         private final MaterialCheckBox cbSelect;
         private final ImageView ivIcon;
         private final TextView tvName;
@@ -228,6 +252,7 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
 
         AppViewHolder(@NonNull View itemView) {
             super(itemView);
+            cardApp = itemView.findViewById(R.id.card_app);
             cbSelect = itemView.findViewById(R.id.cb_select_app);
             ivIcon = itemView.findViewById(R.id.iv_app_icon);
             tvName = itemView.findViewById(R.id.tv_app_name);
@@ -249,10 +274,23 @@ public class AppFilterAdapter extends RecyclerView.Adapter<AppFilterAdapter.AppV
             boolean isWork = com.zygisk_enc.notivault.util.ProfileUtil.isWorkProfile(context, summary.userId);
             if (tvWorkBadge != null) {
                 tvWorkBadge.setVisibility(isWork ? View.VISIBLE : View.GONE);
+                if (isWork) {
+                    tvWorkBadge.setText(com.zygisk_enc.notivault.util.ProfileUtil.getProfileBadgeLabel(context, summary.userId));
+                }
             }
 
             com.zygisk_enc.notivault.util.AppIconLoader.getInstance(context).loadInto(
                     ivIcon, summary.packageName, summary.userId, android.R.drawable.sym_def_app_icon);
+
+            if (cardApp != null) {
+                boolean highlight = selectionMode && isSelected;
+                int bg = com.google.android.material.color.MaterialColors.getColor(
+                        itemView, highlight ? R.attr.glassSurfaceTonal : R.attr.glassSurface, android.graphics.Color.TRANSPARENT);
+                int stroke = com.google.android.material.color.MaterialColors.getColor(
+                        itemView, highlight ? R.attr.glassStrokeTonal : R.attr.glassStroke, android.graphics.Color.GRAY);
+                cardApp.setCardBackgroundColor(bg);
+                cardApp.setStrokeColor(stroke);
+            }
 
             if (selectionMode) {
                 cbSelect.setVisibility(View.VISIBLE);
