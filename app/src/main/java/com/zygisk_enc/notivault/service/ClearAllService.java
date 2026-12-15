@@ -7,7 +7,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -16,6 +18,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.zygisk_enc.notivault.R;
 import com.zygisk_enc.notivault.repository.NotificationRepository;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ClearAllService extends Service {
 
@@ -24,7 +27,10 @@ public class ClearAllService extends Service {
 
     private static final AtomicBoolean isRunning = new AtomicBoolean(false);
     private static final MutableLiveData<Integer> progressLiveData = new MutableLiveData<>(-1);
+    private static final AtomicLong activeRunGeneration = new AtomicLong(0L);
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private volatile long currentRunGeneration = 0L;
     private NotificationManager notificationManager;
     private NotificationCompat.Builder notificationBuilder;
 
@@ -60,6 +66,8 @@ public class ClearAllService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        currentRunGeneration = activeRunGeneration.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
         isRunning.set(true);
 
         notificationBuilder = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -123,11 +131,13 @@ public class ClearAllService extends Service {
             notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build());
         }
 
-        new Thread(() -> {
-            try {
-                Thread.sleep(1200);
-            } catch (InterruptedException ignored) {}
-
+        final long scheduledGeneration = currentRunGeneration;
+        mainHandler.removeCallbacksAndMessages(null);
+        mainHandler.postDelayed(() -> {
+            if (scheduledGeneration != currentRunGeneration
+                    || scheduledGeneration != activeRunGeneration.get()) {
+                return;
+            }
             isRunning.set(false);
             progressLiveData.postValue(-1);
 
@@ -136,7 +146,7 @@ public class ClearAllService extends Service {
             }
             stopForeground(true);
             stopSelf();
-        }).start();
+        }, 1200L);
     }
 
     private void createNotificationChannel() {
@@ -156,6 +166,8 @@ public class ClearAllService extends Service {
 
     @Override
     public void onDestroy() {
+        activeRunGeneration.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
         isRunning.set(false);
         progressLiveData.postValue(-1);
         super.onDestroy();

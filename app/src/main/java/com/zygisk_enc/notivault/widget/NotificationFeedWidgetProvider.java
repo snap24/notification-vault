@@ -43,15 +43,21 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
         if (hasWorkProfile) {
             views.setViewVisibility(R.id.btn_feed_switch_profile, android.view.View.VISIBLE);
             views.setImageViewResource(R.id.btn_feed_switch_profile, R.drawable.ic_profile_switch);
-            views.setContentDescription(R.id.btn_feed_switch_profile, context.getString(profileMode == 1 ? R.string.desc_switch_to_personal : R.string.desc_switch_to_work));
+            views.setContentDescription(R.id.btn_feed_switch_profile,
+                    context.getString(R.string.nav_switch) + ": " + ProfileUtil.getProfileModeDisplayLabel(context, profileMode));
 
             Intent switchIntent = new Intent(context, NotificationFeedWidgetProvider.class);
             switchIntent.setAction(ACTION_SWITCH_PROFILE_FEED);
+            WidgetHelper.attachWidgetToken(context, switchIntent);
             PendingIntent switchPending = PendingIntent.getBroadcast(
-                    context, 203 + id, switchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    context, 20000 + id, switchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.btn_feed_switch_profile, switchPending);
 
-            views.setViewVisibility(R.id.tv_feed_work_badge, profileMode == 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+            boolean showBadge = profileMode != 0;
+            views.setViewVisibility(R.id.tv_feed_work_badge, showBadge ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (showBadge) {
+                views.setTextViewText(R.id.tv_feed_work_badge, ProfileUtil.getProfileModeCompactTag(context, profileMode));
+            }
         } else {
             views.setViewVisibility(R.id.btn_feed_switch_profile, android.view.View.GONE);
             views.setViewVisibility(R.id.tv_feed_work_badge, android.view.View.GONE);
@@ -69,19 +75,15 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
         if (filterPkg != null && !"ALL".equals(filterPkg)) {
             views.setTextViewText(R.id.tv_feed_title, "");
             views.setViewVisibility(R.id.iv_feed_app_icon, android.view.View.VISIBLE);
-            try {
-                int targetUserId = (profileMode == 1) ? ProfileUtil.getWorkProfileUserId(context) : 0;
-                android.graphics.drawable.Drawable iconDrawable = ProfileUtil.getBadgedAppIcon(context, filterPkg, targetUserId);
-                if (iconDrawable == null) {
-                    iconDrawable = context.getPackageManager().getApplicationIcon(filterPkg);
-                }
-                android.graphics.Bitmap bitmap = drawableToBitmap(iconDrawable);
-                if (bitmap != null) {
-                    views.setImageViewBitmap(R.id.iv_feed_app_icon, bitmap);
-                } else {
-                    views.setImageViewResource(R.id.iv_feed_app_icon, R.mipmap.ic_launcher);
-                }
-            } catch (Exception e) {
+            int targetUserId = (profileMode > 1)
+                    ? profileMode
+                    : (profileMode == 1 ? ProfileUtil.getWorkProfileUserId(context) : 0);
+            android.graphics.Bitmap bitmap = com.zygisk_enc.notivault.util.AppIconLoader
+                    .getInstance(context)
+                    .getOrLoadBitmapSync(filterPkg, targetUserId, 64);
+            if (bitmap != null) {
+                views.setImageViewBitmap(R.id.iv_feed_app_icon, bitmap);
+            } else {
                 views.setImageViewResource(R.id.iv_feed_app_icon, R.mipmap.ic_launcher);
             }
         } else {
@@ -99,6 +101,7 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
         // Refresh button
         Intent refreshIntent = new Intent(context, NotificationFeedWidgetProvider.class);
         refreshIntent.setAction(ACTION_REFRESH_FEED);
+        WidgetHelper.attachWidgetToken(context, refreshIntent);
         PendingIntent refreshPending = PendingIntent.getBroadcast(
                 context, 201, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.btn_feed_refresh, refreshPending);
@@ -108,7 +111,7 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
         filterIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         filterIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent filterPending = PendingIntent.getActivity(
-                context, 202 + id, filterIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                context, 30000 + id, filterIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.btn_feed_open_app, filterPending);
 
         appWidgetManager.updateAppWidget(id, views);
@@ -119,15 +122,20 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         if (ACTION_REFRESH_FEED.equals(intent.getAction())) {
+            if (!WidgetHelper.hasValidWidgetToken(context, intent)) {
+                return;
+            }
             WidgetHelper.updateAllWidgets(context);
             resetScrollToTop(context);
             Toast.makeText(context, R.string.toast_feed_refreshed, Toast.LENGTH_SHORT).show();
         } else if (ACTION_SWITCH_PROFILE_FEED.equals(intent.getAction())) {
+            if (!WidgetHelper.hasValidWidgetToken(context, intent)) {
+                return;
+            }
             if (ProfileUtil.hasWorkProfile(context)) {
-                int current = PreferenceUtil.getActiveProfileMode(context);
-                int next = (current == 0) ? 1 : 0;
+                int next = PreferenceUtil.getNextProfileMode(context);
                 PreferenceUtil.setActiveProfileMode(context, next);
-                Toast.makeText(context, next == 1 ? R.string.badge_work : R.string.badge_personal, Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, ProfileUtil.getProfileModeDisplayLabel(context, next), Toast.LENGTH_SHORT).show();
                 WidgetHelper.updateAllWidgets(context);
             }
         }
@@ -150,18 +158,5 @@ public class NotificationFeedWidgetProvider extends AppWidgetProvider {
                 }
             }
         } catch (Exception ignored) {}
-    }
-
-    private static android.graphics.Bitmap drawableToBitmap(android.graphics.drawable.Drawable drawable) {
-        if (drawable == null) return null;
-        if (drawable instanceof android.graphics.drawable.BitmapDrawable) {
-            return ((android.graphics.drawable.BitmapDrawable) drawable).getBitmap();
-        }
-        int size = 64;
-        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
-        drawable.setBounds(0, 0, size, size);
-        drawable.draw(canvas);
-        return bitmap;
     }
 }

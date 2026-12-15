@@ -3,12 +3,10 @@ package com.zygisk_enc.notivault.widget;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
-import android.service.quicksettings.TileService;
 import android.util.SizeF;
 import android.widget.RemoteViews;
 import android.widget.Toast;
@@ -16,96 +14,97 @@ import com.zygisk_enc.notivault.MainActivity;
 import com.zygisk_enc.notivault.R;
 import com.zygisk_enc.notivault.ToastHistoryActivity;
 import com.zygisk_enc.notivault.database.AppDatabase;
-import com.zygisk_enc.notivault.service.NotiVaultTileService;
 import com.zygisk_enc.notivault.util.AppExecutor;
 import com.zygisk_enc.notivault.util.PreferenceUtil;
 import com.zygisk_enc.notivault.util.ProfileUtil;
-import com.zygisk_enc.notivault.util.ShortcutHelper;
 import java.util.HashMap;
 import java.util.Map;
 
 public class VaultDashboardWidgetProvider extends AppWidgetProvider {
 
-    public static final String ACTION_TOGGLE_CAPTURE_DASHBOARD = "com.zygisk_enc.notivault.widget.ACTION_TOGGLE_CAPTURE_DASHBOARD";
     public static final String ACTION_SWITCH_PROFILE_DASHBOARD = "com.zygisk_enc.notivault.widget.ACTION_SWITCH_PROFILE_DASHBOARD";
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        updateDashboardAsync(context, appWidgetManager, appWidgetIds);
+        updateDashboardAsync(context, appWidgetManager, appWidgetIds, goAsync());
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int appWidgetId, Bundle newOptions) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
-        updateDashboardAsync(context, appWidgetManager, new int[]{appWidgetId});
+        updateDashboardAsync(context, appWidgetManager, new int[]{appWidgetId}, goAsync());
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (ACTION_TOGGLE_CAPTURE_DASHBOARD.equals(intent.getAction())) {
-            boolean current = PreferenceUtil.isCaptureEnabled(context);
-            boolean next = !current;
-            PreferenceUtil.setCaptureEnabled(context, next);
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                TileService.requestListeningState(
-                        context,
-                        new ComponentName(context, NotiVaultTileService.class)
-                );
+        if (ACTION_SWITCH_PROFILE_DASHBOARD.equals(intent.getAction())) {
+            if (!WidgetHelper.hasValidWidgetToken(context, intent)) {
+                return;
             }
-
-            Toast.makeText(context, next ? R.string.capture_resumed_toast : R.string.capture_paused_toast, Toast.LENGTH_SHORT).show();
-            ShortcutHelper.updateDynamicShortcuts(context);
-            WidgetHelper.updateAllWidgets(context);
-        } else if (ACTION_SWITCH_PROFILE_DASHBOARD.equals(intent.getAction())) {
             if (ProfileUtil.hasWorkProfile(context)) {
-                int current = PreferenceUtil.getActiveProfileMode(context);
-                int next = (current == 0) ? 1 : 0;
+                int next = PreferenceUtil.getNextProfileMode(context);
                 PreferenceUtil.setActiveProfileMode(context, next);
-                Toast.makeText(context, next == 1 ? R.string.badge_work : R.string.badge_personal, Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, ProfileUtil.getProfileModeDisplayLabel(context, next), Toast.LENGTH_SHORT).show();
                 WidgetHelper.updateAllWidgets(context);
             }
         }
     }
 
-    private static void updateDashboardAsync(Context context, AppWidgetManager manager, int[] ids) {
-        AppExecutor.execute(() -> {
-            boolean captureEnabled = PreferenceUtil.isCaptureEnabled(context);
-            boolean hasWorkProfile = ProfileUtil.hasWorkProfile(context);
-            int profileMode = hasWorkProfile ? PreferenceUtil.getActiveProfileMode(context) : -1;
-            long startToday = WidgetHelper.getStartOfTodayMillis();
-
-            int notifCount = 0;
-            int toastCount = 0;
+    private static void finishPendingResult(PendingResult pendingResult) {
+        if (pendingResult != null) {
             try {
-                notifCount = AppDatabase.getInstance(context).notificationDao().getCountSinceSync(startToday, profileMode);
-                toastCount = AppDatabase.getInstance(context).toastDao().getCountSinceSync(startToday, -1);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+                pendingResult.finish();
+            } catch (IllegalStateException ignored) {}
+        }
+    }
 
-            for (int id : ids) {
-                RemoteViews viewsToApply;
+    private static void updateDashboardAsync(Context context, AppWidgetManager manager, int[] ids, PendingResult pendingResult) {
+        Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        try {
+            AppExecutor.execute(() -> {
+                try {
+                    boolean captureEnabled = PreferenceUtil.isCaptureEnabled(appContext);
+                    boolean hasWorkProfile = ProfileUtil.hasWorkProfile(appContext);
+                    int profileMode = hasWorkProfile ? PreferenceUtil.getActiveProfileMode(appContext) : -1;
+                    long startToday = WidgetHelper.getStartOfTodayMillis();
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Map<SizeF, RemoteViews> viewMapping = new HashMap<>();
-                    viewMapping.put(new SizeF(100f, 40f), build1RowViews(context, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode));
-                    viewMapping.put(new SizeF(100f, 100f), build2RowViews(context, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode));
-                    viewsToApply = new RemoteViews(viewMapping);
-                } else {
-                    Bundle options = manager.getAppWidgetOptions(id);
-                    int minHeight = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) : 40;
-                    if (minHeight < 90) {
-                        viewsToApply = build1RowViews(context, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode);
-                    } else {
-                        viewsToApply = build2RowViews(context, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode);
+                    int notifCount = 0;
+                    int toastCount = 0;
+                    try {
+                        notifCount = AppDatabase.getInstance(appContext).notificationDao().getCountSinceSync(startToday, profileMode);
+                        toastCount = AppDatabase.getInstance(appContext).toastDao().getCountSinceSync(startToday, -1);
+                    } catch (Exception e) {
+                        e.printStackTrace();
                     }
-                }
 
-                manager.updateAppWidget(id, viewsToApply);
-            }
-        });
+                    for (int id : ids) {
+                        RemoteViews viewsToApply;
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Map<SizeF, RemoteViews> viewMapping = new HashMap<>();
+                            viewMapping.put(new SizeF(100f, 40f), build1RowViews(appContext, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode));
+                            viewMapping.put(new SizeF(100f, 100f), build2RowViews(appContext, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode));
+                            viewsToApply = new RemoteViews(viewMapping);
+                        } else {
+                            Bundle options = manager.getAppWidgetOptions(id);
+                            int minHeight = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) : 40;
+                            if (minHeight < 90) {
+                                viewsToApply = build1RowViews(appContext, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode);
+                            } else {
+                                viewsToApply = build2RowViews(appContext, captureEnabled, notifCount, toastCount, hasWorkProfile, profileMode);
+                            }
+                        }
+
+                        manager.updateAppWidget(id, viewsToApply);
+                    }
+                } finally {
+                    finishPendingResult(pendingResult);
+                }
+            });
+        } catch (Throwable t) {
+            finishPendingResult(pendingResult);
+        }
     }
 
     private static RemoteViews build1RowViews(Context context, boolean captureEnabled, int notifCount, int toastCount, boolean hasWorkProfile, int profileMode) {
@@ -117,9 +116,11 @@ public class VaultDashboardWidgetProvider extends AppWidgetProvider {
         // 1. History or Profile Switch Action
         if (hasWorkProfile) {
             views.setImageViewResource(R.id.btn_action_history, R.drawable.ic_profile_switch);
-            views.setContentDescription(R.id.btn_action_history, context.getString(profileMode == 1 ? R.string.desc_switch_to_personal : R.string.desc_switch_to_work));
+            views.setContentDescription(R.id.btn_action_history,
+                    context.getString(R.string.nav_switch) + ": " + ProfileUtil.getProfileModeDisplayLabel(context, profileMode));
             Intent switchIntent = new Intent(context, VaultDashboardWidgetProvider.class);
             switchIntent.setAction(ACTION_SWITCH_PROFILE_DASHBOARD);
+            WidgetHelper.attachWidgetToken(context, switchIntent);
             PendingIntent switchPending = PendingIntent.getBroadcast(
                     context, 301, switchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.btn_action_history, switchPending);
@@ -176,8 +177,12 @@ public class VaultDashboardWidgetProvider extends AppWidgetProvider {
         // Title
         views.setTextViewText(R.id.tv_dashboard_title, context.getString(R.string.widget_vault_title));
 
-        // Work profile hint badge in top right
-        views.setViewVisibility(R.id.tv_dashboard_work_badge, (hasWorkProfile && profileMode == 1) ? android.view.View.VISIBLE : android.view.View.GONE);
+        // Profile hint badge in top right when viewing non-Personal profile or All
+        boolean showBadge = hasWorkProfile && profileMode != 0;
+        views.setViewVisibility(R.id.tv_dashboard_work_badge, showBadge ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (showBadge) {
+            views.setTextViewText(R.id.tv_dashboard_work_badge, ProfileUtil.getProfileModeCompactTag(context, profileMode));
+        }
 
         // Status Pill
         views.setTextViewText(R.id.tv_dashboard_status_text, context.getString(captureEnabled ? R.string.widget_status_active : R.string.widget_status_paused));
@@ -190,9 +195,11 @@ public class VaultDashboardWidgetProvider extends AppWidgetProvider {
         // 1. History or Profile Switch Action
         if (hasWorkProfile) {
             views.setImageViewResource(R.id.btn_action_history, R.drawable.ic_profile_switch);
-            views.setContentDescription(R.id.btn_action_history, context.getString(profileMode == 1 ? R.string.desc_switch_to_personal : R.string.desc_switch_to_work));
+            views.setContentDescription(R.id.btn_action_history,
+                    context.getString(R.string.nav_switch) + ": " + ProfileUtil.getProfileModeDisplayLabel(context, profileMode));
             Intent switchIntent = new Intent(context, VaultDashboardWidgetProvider.class);
             switchIntent.setAction(ACTION_SWITCH_PROFILE_DASHBOARD);
+            WidgetHelper.attachWidgetToken(context, switchIntent);
             PendingIntent switchPending = PendingIntent.getBroadcast(
                     context, 305, switchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.btn_action_history, switchPending);

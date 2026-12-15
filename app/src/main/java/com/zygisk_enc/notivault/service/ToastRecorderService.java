@@ -54,7 +54,7 @@ public class ToastRecorderService extends AccessibilityService {
                 }
 
                 long now = System.currentTimeMillis();
-                ToastEntity lastToast = db.toastDao().getLatestToastSync();
+                ToastEntity lastToast = db.toastDao().getLastToastForPackageSync(packageName);
                 boolean pkgMatches = lastToast != null && packageName != null && packageName.equals(lastToast.packageName);
 
                 boolean isDuplicate = false;
@@ -65,9 +65,11 @@ public class ToastRecorderService extends AccessibilityService {
                             // System accessibility redraw of the same toast within 1.5s -> ignore
                             return;
                         }
-                        isDuplicate = true;
-                        int newCount = Math.max(1, lastToast.duplicateCount) + 1;
-                        db.toastDao().updateDuplicate(lastToast.id, newCount, now);
+                        if (PreferenceUtil.isDuplicateStackingEnabledForApp(this, packageName)) {
+                            isDuplicate = true;
+                            int newCount = Math.max(1, lastToast.duplicateCount) + 1;
+                            db.toastDao().updateDuplicate(lastToast.id, newCount, now);
+                        }
                     }
                 }
 
@@ -80,6 +82,8 @@ public class ToastRecorderService extends AccessibilityService {
                     db.toastDao().insert(toast);
                 }
 
+                com.zygisk_enc.notivault.util.AppIconLoader.getInstance(getApplicationContext())
+                        .ensurePersistedAsync(packageName, 0);
                 com.zygisk_enc.notivault.widget.WidgetHelper.requestWidgetUpdate(ToastRecorderService.this);
             } catch (Exception e) {
                 e.printStackTrace();

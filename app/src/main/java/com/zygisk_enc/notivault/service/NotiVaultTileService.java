@@ -48,7 +48,7 @@ public class NotiVaultTileService extends TileService {
                         this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 startActivityAndCollapse(pendingIntent);
             } else {
-                startActivityAndCollapse(intent);
+                startActivityAndCollapseLegacy(intent);
             }
         } else {
             boolean current = PreferenceUtil.isCaptureEnabled(this);
@@ -57,6 +57,13 @@ public class NotiVaultTileService extends TileService {
             updateTileState();
             ShortcutHelper.updateDynamicShortcuts(this);
             WidgetHelper.updateAllWidgets(this);
+            com.zygisk_enc.notivault.util.QuickAccessNotificationHelper.sync(this);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    private void startActivityAndCollapseLegacy(Intent intent) {
+        startActivityAndCollapse(intent);
     }
 }

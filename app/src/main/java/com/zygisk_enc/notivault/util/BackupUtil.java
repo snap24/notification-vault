@@ -42,6 +42,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 public class BackupUtil {
 
+    public static final String SINGLE_CLOUD_BACKUP_FILENAME = "notivault_backup.vault";
+    private static final String STAGING_CLOUD_BACKUP_PREFIX = "notivault_backup_tmp_";
     private static final int ITERATIONS = 10000;
     private static final int KEY_LENGTH = 256;
 
@@ -63,6 +65,8 @@ public class BackupUtil {
         long timestamp = System.currentTimeMillis();
         boolean isRead = false;
         boolean isFavorite = false;
+        int duplicateCount = 1;
+        String bundleId = null;
         String imagePath = null;
         int userId = 0;
         String metadata = null;
@@ -206,6 +210,8 @@ public class BackupUtil {
                                 obj.put("timestamp", notif.timestamp);
                                 obj.put("isRead", notif.isRead ? 1 : 0);
                                 obj.put("isFavorite", notif.isFavorite ? 1 : 0);
+                                obj.put("duplicateCount", Math.max(1, notif.duplicateCount));
+                                obj.put("bundleId", notif.bundleId != null ? notif.bundleId : JSONObject.NULL);
                                 obj.put("userId", notif.userId);
                                 obj.put("metadata", notif.metadata != null ? notif.metadata : JSONObject.NULL);
 
@@ -213,7 +219,7 @@ public class BackupUtil {
                                     String[] paths = notif.imagePath.split("\\|");
                                     StringBuilder savedFileNames = new StringBuilder();
                                     for (String path : paths) {
-                                        File imgFile = new File(path.trim());
+                                        File imgFile = MediaStorageHelper.resolveMediaFile(context.getFilesDir(), path.trim());
                                         if (imgFile.exists()) {
                                             byte[] decBytes = EncryptionHelper.decryptFile(imgFile);
                                             if (decBytes != null) {
@@ -302,31 +308,38 @@ public class BackupUtil {
 
                 String jsonString = rootJson.toString(2);
                 byte[] jsonBytes = jsonString.getBytes(StandardCharsets.UTF_8);
+                jsonString = null;
                 byte[] finalBytesToEncrypt;
 
                 if (includeMedia && !mediaFiles.isEmpty()) {
-                    ByteArrayOutputStream zipBos = new ByteArrayOutputStream();
-                    try (ZipOutputStream zos = new ZipOutputStream(zipBos)) {
-                        ZipEntry jsonEntry = new ZipEntry("backup_data.json");
-                        zos.putNextEntry(jsonEntry);
-                        zos.write(jsonBytes);
-                        zos.closeEntry();
-
-                        for (Map.Entry<String, byte[]> entry : mediaFiles.entrySet()) {
-                            ZipEntry mediaEntry = new ZipEntry("media/" + entry.getKey());
-                            zos.putNextEntry(mediaEntry);
-                            zos.write(entry.getValue());
+                    try (ByteArrayOutputStream zipBos = new ByteArrayOutputStream()) {
+                        try (ZipOutputStream zos = new ZipOutputStream(zipBos)) {
+                            ZipEntry jsonEntry = new ZipEntry("backup_data.json");
+                            zos.putNextEntry(jsonEntry);
+                            zos.write(jsonBytes);
                             zos.closeEntry();
+                            jsonBytes = null;
+
+                            for (Map.Entry<String, byte[]> entry : mediaFiles.entrySet()) {
+                                ZipEntry mediaEntry = new ZipEntry("media/" + entry.getKey());
+                                zos.putNextEntry(mediaEntry);
+                                zos.write(entry.getValue());
+                                zos.closeEntry();
+                            }
                         }
+                        mediaFiles.clear();
+                        finalBytesToEncrypt = zipBos.toByteArray();
                     }
-                    finalBytesToEncrypt = zipBos.toByteArray();
                 } else {
+                    mediaFiles.clear();
                     finalBytesToEncrypt = jsonBytes;
+                    jsonBytes = null;
                 }
 
                 byte[] dataToWrite;
                 if (password != null && !password.trim().isEmpty()) {
                     dataToWrite = encryptBytes(finalBytesToEncrypt, password.trim());
+                    finalBytesToEncrypt = null;
                 } else {
                     dataToWrite = finalBytesToEncrypt;
                 }
@@ -357,6 +370,7 @@ public class BackupUtil {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_FOREGROUND);
                 r.run();
             }, "NotiVault-ImportWorker"));
+            File tempJsonFile = null;
             try {
                 byte[] fileBytes;
                 try (InputStream is = context.getContentResolver().openInputStream(fileUri)) {
@@ -364,13 +378,14 @@ public class BackupUtil {
                         callback.onFailure(new Exception("Input stream is null"));
                         return;
                     }
-                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    byte[] buffer = new byte[4096];
-                    int len;
-                    while ((len = is.read(buffer)) > 0) {
-                        bos.write(buffer, 0, len);
+                    try (ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                        byte[] buffer = new byte[4096];
+                        int len;
+                        while ((len = is.read(buffer)) > 0) {
+                            bos.write(buffer, 0, len);
+                        }
+                        fileBytes = bos.toByteArray();
                     }
-                    fileBytes = bos.toByteArray();
                 }
 
                 // Decrypt using user password IF encrypted, or load directly if plaintext
@@ -389,45 +404,30 @@ public class BackupUtil {
                         return;
                     }
                 }
+                fileBytes = null;
 
-                File tempJsonFile = null;
-                Map<String, String> mediaPathMap = new ConcurrentHashMap<>();
-
-                if (isZip(decrypted)) {
-                    ByteArrayInputStream bis = new ByteArrayInputStream(decrypted);
-                    ZipInputStream zis = new ZipInputStream(bis);
-                    ZipEntry entry;
-                    byte[] buffer = new byte[8192];
-
-                    while ((entry = zis.getNextEntry()) != null) {
-                        String entryName = entry.getName();
-                        if ("backup_data.json".equals(entryName)) {
-                            tempJsonFile = new File(context.getCacheDir(), "import_temp_backup_data.json");
-                            try (FileOutputStream fos = new FileOutputStream(tempJsonFile)) {
-                                int len;
-                                while ((len = zis.read(buffer)) > 0) {
-                                    fos.write(buffer, 0, len);
+                final boolean backupIsZip = isZip(decrypted);
+                if (backupIsZip) {
+                    try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(decrypted))) {
+                        ZipEntry entry;
+                        byte[] buffer = new byte[8192];
+                        while ((entry = zis.getNextEntry()) != null) {
+                            if (!entry.isDirectory() && "backup_data.json".equals(entry.getName())) {
+                                tempJsonFile = new File(context.getCacheDir(), "import_temp_backup_data.json");
+                                try (FileOutputStream fos = new FileOutputStream(tempJsonFile)) {
+                                    int len;
+                                    while ((len = zis.read(buffer)) > 0) {
+                                        fos.write(buffer, 0, len);
+                                    }
                                 }
+                                zis.closeEntry();
+                                break;
                             }
-                        } else if (entryName.startsWith("media/")) {
-                            String fileName = new File(entryName).getName();
-                            File localFile = new File(context.getFilesDir(), fileName);
-                            ByteArrayOutputStream entryBos = new ByteArrayOutputStream();
-                            int len;
-                            while ((len = zis.read(buffer)) > 0) {
-                                entryBos.write(buffer, 0, len);
-                            }
-                            byte[] entryBytes = entryBos.toByteArray();
-                            boolean success = EncryptionHelper.encryptFile(entryBytes, localFile);
-                            if (success) {
-                                mediaPathMap.put(fileName, localFile.getAbsolutePath());
-                            }
+                            zis.closeEntry();
                         }
-                        zis.closeEntry();
                     }
-                    zis.close();
-
                     if (tempJsonFile == null || !tempJsonFile.exists()) {
+                        decrypted = null;
                         callback.onFailure(new Exception("Backup JSON data not found in Zip."));
                         return;
                     }
@@ -438,11 +438,7 @@ public class BackupUtil {
                     }
                 }
 
-                // Immediately release large memory buffers
-                decrypted = null;
-                fileBytes = null;
-
-                // Streaming Parse JSON via JsonReader directly from disk temp file
+                // Parse JSON first so we know which entries are genuinely new vs already present in DB
                 List<RawNotificationItem> rawNotifs = new ArrayList<>();
                 List<RawToastItem> rawToasts = new ArrayList<>();
                 try (FileInputStream jsonStream = new FileInputStream(tempJsonFile)) {
@@ -453,26 +449,115 @@ public class BackupUtil {
                     }
                 }
 
-                int totalItems = rawNotifs.size() + rawToasts.size();
+                // Load existing DB keys cleanly to prevent duplicating rows on re-import
+                AppDatabase db = AppDatabase.getInstance(context);
+                java.util.Set<String> existingNotifKeys = new java.util.HashSet<>();
+                List<NotificationEntity> existingNotifs = db.notificationDao().getAllNotificationsSync();
+                if (existingNotifs != null) {
+                    for (NotificationEntity existing : existingNotifs) {
+                        String plainTitle = EncryptionHelper.isEncrypted(existing.title)
+                                ? EncryptionHelper.decrypt(existing.title) : existing.title;
+                        String plainText = EncryptionHelper.isEncrypted(existing.text)
+                                ? EncryptionHelper.decrypt(existing.text) : existing.text;
+                        existingNotifKeys.add(makeNotifDedupeKey(
+                                existing.packageName, existing.userId, existing.timestamp, plainTitle, plainText));
+                    }
+                }
+                java.util.Set<String> existingToastKeys = new java.util.HashSet<>();
+                List<ToastEntity> existingToasts = db.toastDao().getAllToastsSync();
+                if (existingToasts != null) {
+                    for (ToastEntity existing : existingToasts) {
+                        String plainText = EncryptionHelper.isEncrypted(existing.text)
+                                ? EncryptionHelper.decrypt(existing.text) : existing.text;
+                        existingToastKeys.add(makeToastDedupeKey(
+                                existing.packageName, existing.userId, existing.timestamp, plainText));
+                    }
+                }
+
+                List<RawNotificationItem> filteredRawNotifs = new ArrayList<>(rawNotifs.size());
+                java.util.Set<String> neededMediaNames = new java.util.HashSet<>();
+                for (RawNotificationItem raw : rawNotifs) {
+                    String key = makeNotifDedupeKey(raw.packageName, raw.userId, raw.timestamp, raw.title, raw.text);
+                    if (existingNotifKeys.add(key)) {
+                        filteredRawNotifs.add(raw);
+                        if (raw.imagePath != null && !raw.imagePath.trim().isEmpty()) {
+                            for (String part : raw.imagePath.split("\\|")) {
+                                String trimmed = part.trim();
+                                if (!trimmed.isEmpty()) {
+                                    neededMediaNames.add(trimmed);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                List<RawToastItem> filteredRawToasts = new ArrayList<>(rawToasts.size());
+                for (RawToastItem raw : rawToasts) {
+                    String key = makeToastDedupeKey(raw.packageName, raw.userId, raw.timestamp, raw.text);
+                    if (existingToastKeys.add(key)) {
+                        filteredRawToasts.add(raw);
+                    }
+                }
+
+                // Extract and encrypt only media needed for newly imported rows, avoiding filename collisions
+                Map<String, String> mediaPathMap = new ConcurrentHashMap<>();
+                if (isZip(decrypted) && !neededMediaNames.isEmpty()) {
+                    try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(decrypted))) {
+                        ZipEntry entry;
+                        byte[] buffer = new byte[8192];
+                        while ((entry = zis.getNextEntry()) != null) {
+                            String entryName = entry.getName();
+                            if (!entry.isDirectory() && entryName.startsWith("media/")) {
+                                String fileName = new File(entryName).getName();
+                                if (!fileName.isEmpty() && !"media".equals(fileName) && neededMediaNames.contains(fileName)) {
+                                    File targetFile = new File(context.getFilesDir(), fileName);
+                                    if (targetFile.exists()) {
+                                        targetFile = new File(context.getFilesDir(),
+                                                "imp_" + System.currentTimeMillis() + "_" + System.nanoTime() + "_" + fileName);
+                                    }
+                                    try (ByteArrayOutputStream entryBos = new ByteArrayOutputStream()) {
+                                        int len;
+                                        while ((len = zis.read(buffer)) > 0) {
+                                            entryBos.write(buffer, 0, len);
+                                        }
+                                        byte[] entryBytes = entryBos.toByteArray();
+                                        boolean success = EncryptionHelper.encryptFile(entryBytes, targetFile);
+                                        if (success) {
+                                            mediaPathMap.put(fileName, targetFile.getAbsolutePath());
+                                        }
+                                    }
+                                }
+                            }
+                            zis.closeEntry();
+                        }
+                    }
+                }
+
+                // Immediately release large memory buffers
+                decrypted = null;
+
+                int totalItems = filteredRawNotifs.size() + filteredRawToasts.size();
                 AtomicInteger processedCounter = new AtomicInteger(0);
                 AtomicInteger lastImportProgress = new AtomicInteger(-1);
 
                 // Multi-Core Parallel Chunk Conversion
-                NotificationEntity[] encryptedNotifs = new NotificationEntity[rawNotifs.size()];
-                int notifChunkSize = Math.max(50, (rawNotifs.size() + cores - 1) / cores);
+                NotificationEntity[] encryptedNotifs = new NotificationEntity[filteredRawNotifs.size()];
+                int notifChunkSize = Math.max(50, (filteredRawNotifs.size() + cores - 1) / cores);
                 List<Future<?>> encryptTasks = new ArrayList<>();
 
-                for (int i = 0; i < rawNotifs.size(); i += notifChunkSize) {
+                for (int i = 0; i < filteredRawNotifs.size(); i += notifChunkSize) {
                     final int start = i;
-                    final int end = Math.min(i + notifChunkSize, rawNotifs.size());
+                    final int end = Math.min(i + notifChunkSize, filteredRawNotifs.size());
                     encryptTasks.add(threadPool.submit(() -> {
                         for (int j = start; j < end; j++) {
-                            RawNotificationItem raw = rawNotifs.get(j);
+                            RawNotificationItem raw = filteredRawNotifs.get(j);
 
                             NotificationEntity notif = new NotificationEntity(
                                     raw.packageName, raw.appName, raw.title, raw.text, raw.bigText, raw.timestamp);
                             notif.isRead = raw.isRead;
                             notif.isFavorite = raw.isFavorite;
+                            notif.duplicateCount = Math.max(1, raw.duplicateCount);
+                            notif.bundleId = raw.bundleId;
                             notif.userId = raw.userId;
                             notif.metadata = raw.metadata;
 
@@ -502,14 +587,14 @@ public class BackupUtil {
                     }));
                 }
 
-                ToastEntity[] encryptedToasts = new ToastEntity[rawToasts.size()];
-                int toastChunkSize = Math.max(50, (rawToasts.size() + cores - 1) / cores);
-                for (int i = 0; i < rawToasts.size(); i += toastChunkSize) {
+                ToastEntity[] encryptedToasts = new ToastEntity[filteredRawToasts.size()];
+                int toastChunkSize = Math.max(50, (filteredRawToasts.size() + cores - 1) / cores);
+                for (int i = 0; i < filteredRawToasts.size(); i += toastChunkSize) {
                     final int start = i;
-                    final int end = Math.min(i + toastChunkSize, rawToasts.size());
+                    final int end = Math.min(i + toastChunkSize, filteredRawToasts.size());
                     encryptTasks.add(threadPool.submit(() -> {
                         for (int j = start; j < end; j++) {
-                            RawToastItem raw = rawToasts.get(j);
+                            RawToastItem raw = filteredRawToasts.get(j);
                             ToastEntity toast = new ToastEntity(
                                     raw.packageName, raw.appName, raw.text, raw.timestamp);
                             toast.userId = raw.userId;
@@ -531,7 +616,6 @@ public class BackupUtil {
                 }
 
                 // Batch insert into database in one single atomic transaction with chunking
-                AppDatabase db = AppDatabase.getInstance(context);
                 List<NotificationEntity> notifList = Arrays.asList(encryptedNotifs);
                 List<ToastEntity> toastList = Arrays.asList(encryptedToasts);
 
@@ -546,18 +630,25 @@ public class BackupUtil {
                         db.toastDao().insertAll(toastList.subList(i, end));
                     }
                 });
+                db.checkpointWal();
 
                 if (callback instanceof BackupProgressListener) {
                     ((BackupProgressListener) callback).onProgress(100);
                 }
 
-                // Immediately index imported notifications for sub-5ms instant encrypted search
-                BlindIndexManager.ensureDatabaseIndexed(context);
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                        .edit()
+                        .putInt("last_import_notif_count", notifList.size())
+                        .putInt("last_import_toast_count", toastList.size())
+                        .apply();
 
                 callback.onSuccess();
             } catch (Exception e) {
                 callback.onFailure(e);
             } finally {
+                if (tempJsonFile != null && tempJsonFile.exists()) {
+                    tempJsonFile.delete();
+                }
                 threadPool.shutdown();
             }
         });
@@ -617,6 +708,8 @@ public class BackupUtil {
                 case "timestamp": item.timestamp = reader.nextLong(); break;
                 case "isRead": item.isRead = reader.nextInt() == 1; break;
                 case "isFavorite": item.isFavorite = reader.nextInt() == 1; break;
+                case "duplicateCount": item.duplicateCount = Math.max(1, reader.nextInt()); break;
+                case "bundleId": item.bundleId = reader.nextString(); break;
                 case "imagePath": item.imagePath = reader.nextString(); break;
                 case "userId": item.userId = reader.nextInt(); break;
                 case "metadata": item.metadata = reader.nextString(); break;
@@ -647,5 +740,121 @@ public class BackupUtil {
         }
         reader.endObject();
         return item;
+    }
+
+    private static String makeNotifDedupeKey(String packageName, int userId, long timestamp, String title, String text) {
+        return (packageName != null ? packageName : "")
+                + "\0" + userId
+                + "\0" + timestamp
+                + "\0" + (title != null ? title : "")
+                + "\0" + (text != null ? text : "");
+    }
+
+    private static String makeToastDedupeKey(String packageName, int userId, long timestamp, String text) {
+        return (packageName != null ? packageName : "")
+                + "\0" + userId
+                + "\0" + timestamp
+                + "\0" + (text != null ? text : "");
+    }
+
+    /**
+     * Returns the initial target filename for a cloud/folder backup export.
+     * In single-file mode, exports first stage into a temporary filename so an
+     * existing {@code notivault_backup.vault} is never corrupted on failure.
+     */
+    public static String buildCloudBackupFilename(boolean singleFileMode, String timestamp) {
+        String cleanTs = timestamp != null ? timestamp.trim() : "";
+        if (singleFileMode) {
+            return STAGING_CLOUD_BACKUP_PREFIX + cleanTs + ".vault";
+        }
+        return "notivault_backup_" + cleanTs + ".vault";
+    }
+
+    public static androidx.documentfile.provider.DocumentFile createCloudBackupTargetFile(
+            androidx.documentfile.provider.DocumentFile folder,
+            boolean singleFileMode) {
+        if (folder == null) return null;
+        String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
+                .format(new java.util.Date());
+        String filename = buildCloudBackupFilename(singleFileMode, timestamp);
+        return folder.createFile("application/octet-stream", filename);
+    }
+
+    /**
+     * Promotes a completed temporary staging file to {@link #SINGLE_CLOUD_BACKUP_FILENAME}
+     * after removing any older copy, preserving the staging file if replacement fails.
+     */
+    public static void finalizeSingleCloudBackupFile(
+            Context context,
+            Uri folderUri,
+            Uri writtenFileUri,
+            boolean singleFileMode) {
+        if (!singleFileMode || context == null || folderUri == null || writtenFileUri == null) {
+            return;
+        }
+        try {
+            androidx.documentfile.provider.DocumentFile folder =
+                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, folderUri);
+            if (folder == null || !folder.exists() || !folder.canWrite()) {
+                return;
+            }
+
+            androidx.documentfile.provider.DocumentFile writtenDoc = null;
+            List<androidx.documentfile.provider.DocumentFile> existingTargets = new ArrayList<>();
+            for (androidx.documentfile.provider.DocumentFile child : folder.listFiles()) {
+                if (child == null || !child.isFile()) continue;
+                if (writtenFileUri.equals(child.getUri())) {
+                    writtenDoc = child;
+                } else if (SINGLE_CLOUD_BACKUP_FILENAME.equals(child.getName())) {
+                    existingTargets.add(child);
+                }
+            }
+
+            for (androidx.documentfile.provider.DocumentFile oldTarget : existingTargets) {
+                try {
+                    oldTarget.delete();
+                } catch (Exception ignored) {}
+            }
+
+            if (writtenDoc != null && SINGLE_CLOUD_BACKUP_FILENAME.equals(writtenDoc.getName())) {
+                return;
+            }
+
+            boolean renamed = writtenDoc != null && writtenDoc.renameTo(SINGLE_CLOUD_BACKUP_FILENAME);
+            if (!renamed) {
+                androidx.documentfile.provider.DocumentFile copiedTarget =
+                        folder.createFile("application/octet-stream", SINGLE_CLOUD_BACKUP_FILENAME);
+                if (copiedTarget != null) {
+                    boolean copyOk = false;
+                    try (InputStream in = context.getContentResolver().openInputStream(writtenFileUri);
+                         OutputStream out = context.getContentResolver().openOutputStream(copiedTarget.getUri())) {
+                        if (in != null && out != null) {
+                            byte[] buf = new byte[8192];
+                            int len;
+                            while ((len = in.read(buf)) > 0) {
+                                out.write(buf, 0, len);
+                            }
+                            out.flush();
+                            copyOk = true;
+                        }
+                    } catch (Exception ignored) {
+                        copyOk = false;
+                    }
+                    if (copyOk) {
+                        try {
+                            if (writtenDoc != null) {
+                                writtenDoc.delete();
+                            } else {
+                                context.getContentResolver().delete(writtenFileUri, null, null);
+                            }
+                        } catch (Exception ignored) {}
+                    } else {
+                        try { copiedTarget.delete(); } catch (Exception ignored) {}
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

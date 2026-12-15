@@ -71,15 +71,14 @@ public class WidgetFilterActivity extends BaseActivity {
                     .notificationDao()
                     .getAppSummariesSync(hasWorkProfile ? profileMode : -1);
 
-            PackageManager pm = getPackageManager();
             List<FilterItem> items = new ArrayList<>();
 
             // 1. Global "All Notifications" option
             items.add(new FilterItem(
                     "ALL",
+                    0,
                     getString(R.string.widget_all_notifications),
                     getString(R.string.widget_all_notifications_desc),
-                    getDrawable(R.drawable.ic_notification),
                     currentPkg == null || "ALL".equals(currentPkg)
             ));
 
@@ -87,14 +86,6 @@ public class WidgetFilterActivity extends BaseActivity {
             for (AppSummary summary : summaries) {
                 if (summary.packageName == null || summary.packageName.isEmpty()) continue;
                 String appName = com.zygisk_enc.notivault.util.ProfileUtil.getAppLabel(this, summary.packageName, summary.userId, summary.appName);
-                Drawable icon = com.zygisk_enc.notivault.util.ProfileUtil.getBadgedAppIcon(this, summary.packageName, summary.userId);
-                if (icon == null) {
-                    try {
-                        icon = pm.getApplicationIcon(summary.packageName);
-                    } catch (Exception ignored) {
-                        icon = getDrawable(R.mipmap.ic_launcher);
-                    }
-                }
 
                 String countStr = summary.count == 1
                         ? getString(R.string.app_notification_count_singular, summary.count)
@@ -103,9 +94,9 @@ public class WidgetFilterActivity extends BaseActivity {
 
                 items.add(new FilterItem(
                         summary.packageName,
+                        summary.userId,
                         appName,
                         countStr,
-                        icon,
                         isSelected
                 ));
             }
@@ -134,16 +125,16 @@ public class WidgetFilterActivity extends BaseActivity {
 
     private static class FilterItem {
         final String packageName;
+        final int userId;
         final String appName;
         final String subtitle;
-        final Drawable icon;
         final boolean isSelected;
 
-        FilterItem(String packageName, String appName, String subtitle, Drawable icon, boolean isSelected) {
+        FilterItem(String packageName, int userId, String appName, String subtitle, boolean isSelected) {
             this.packageName = packageName;
+            this.userId = userId;
             this.appName = appName;
             this.subtitle = subtitle;
-            this.icon = icon;
             this.isSelected = isSelected;
         }
     }
@@ -174,8 +165,12 @@ public class WidgetFilterActivity extends BaseActivity {
             FilterItem item = items.get(position);
             holder.tvAppName.setText(item.appName);
             holder.tvAppCount.setText(item.subtitle);
-            if (item.icon != null) {
-                holder.ivAppIcon.setImageDrawable(item.icon);
+            if ("ALL".equals(item.packageName)) {
+                holder.ivAppIcon.setTag(null);
+                holder.ivAppIcon.setImageResource(R.drawable.ic_notification);
+            } else {
+                com.zygisk_enc.notivault.util.AppIconLoader.getInstance(holder.itemView.getContext())
+                        .loadInto(holder.ivAppIcon, item.packageName, item.userId, R.mipmap.ic_launcher);
             }
             holder.ivCheck.setVisibility(item.isSelected ? View.VISIBLE : View.GONE);
             holder.itemView.setOnClickListener(v -> listener.onItemClick(item));

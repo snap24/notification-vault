@@ -350,6 +350,7 @@ public final class BundleManager {
                     if (callback != null) callback.onProgress(0);
 
                     task.run();
+                    AppDatabase.getInstance(appContext).checkpointWal();
 
                     if (showProgressBar) {
                         NotificationViewModel.setGlobalOperationProgress(

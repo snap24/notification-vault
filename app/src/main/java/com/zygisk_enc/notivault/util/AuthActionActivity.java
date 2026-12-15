@@ -87,6 +87,7 @@ public class AuthActionActivity extends AppCompatActivity {
             Toast.makeText(this, next ? R.string.capture_resumed_toast : R.string.capture_paused_toast, Toast.LENGTH_SHORT).show();
             ShortcutHelper.updateDynamicShortcuts(this);
             WidgetHelper.updateAllWidgets(this);
+            QuickAccessNotificationHelper.sync(this);
         }
     }
 

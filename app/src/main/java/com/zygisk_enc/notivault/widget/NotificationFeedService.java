@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.LruCache;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
@@ -20,11 +21,17 @@ import com.zygisk_enc.notivault.util.PreferenceUtil;
 import com.zygisk_enc.notivault.util.ProfileUtil;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class NotificationFeedService extends RemoteViewsService {
+
+    private static final AtomicLong globalCacheClearEpoch = new AtomicLong(0L);
+
+    public static void invalidateWidgetDecryptedCaches() {
+        globalCacheClearEpoch.incrementAndGet();
+    }
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
@@ -39,14 +46,29 @@ public class NotificationFeedService extends RemoteViewsService {
 
         private final Context context;
         private final int appWidgetId;
-        private final List<FeedItem> feedItems = new ArrayList<>();
-        private final Map<String, Bitmap> iconCache = new HashMap<>();
-        private final Map<Long, String[]> decryptedCache = new HashMap<>();
+        private volatile List<FeedItem> feedItems = Collections.emptyList();
+        private final LruCache<String, Bitmap> iconCache = new LruCache<String, Bitmap>(4096) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return Math.max(1, value.getByteCount() / 1024);
+            }
+        };
+        private final LruCache<Long, String[]> decryptedCache = new LruCache<>(200);
+        private volatile long observedClearEpoch = globalCacheClearEpoch.get();
         private volatile int loadVersion = 0;
+        private volatile int lastRedactionMode = com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF;
 
         NotificationFeedViewsFactory(Context context, int appWidgetId) {
             this.context = context;
             this.appWidgetId = appWidgetId;
+        }
+
+        private void syncCacheEpoch() {
+            long currentEpoch = globalCacheClearEpoch.get();
+            if (observedClearEpoch != currentEpoch) {
+                observedClearEpoch = currentEpoch;
+                decryptedCache.evictAll();
+            }
         }
 
         @Override
@@ -55,9 +77,15 @@ public class NotificationFeedService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             final int currentVersion = ++loadVersion;
+            syncCacheEpoch();
             try {
                 boolean hasWorkProfile = ProfileUtil.hasWorkProfile(context);
                 int profileMode = hasWorkProfile ? PreferenceUtil.getActiveProfileMode(context) : -1;
+                int redactionMode = PreferenceUtil.getContentRedactionMode(context);
+                if (redactionMode != lastRedactionMode) {
+                    lastRedactionMode = redactionMode;
+                    decryptedCache.evictAll();
+                }
                 String filterPkg = PreferenceUtil.getWidgetFeedPackage(context, appWidgetId, profileMode);
 
                 List<NotificationEntity> rawList;
@@ -82,24 +110,40 @@ public class NotificationFeedService extends RemoteViewsService {
                             return; // Fast cancellation abort loop
                         }
 
+                        syncCacheEpoch();
+                        String appName = ProfileUtil.getAppLabel(context, entity.packageName, entity.userId, entity.appName);
                         String title;
                         String text;
-                        String[] cached = decryptedCache.get(entity.id);
-                        if (cached != null) {
-                            title = cached[0];
-                            text = cached[1];
-                        } else {
-                            title = EncryptionHelper.decrypt(entity.title);
-                            text = EncryptionHelper.decrypt(entity.text);
-                            if (title == null || title.trim().isEmpty()) {
-                                title = context.getString(R.string.no_title);
+                        if (redactionMode != com.zygisk_enc.notivault.util.RedactionHelper.MODE_OFF) {
+                            boolean hideTitle = com.zygisk_enc.notivault.util.RedactionHelper.shouldRedactTitle(redactionMode);
+                            String rawTitle = hideTitle ? "" : EncryptionHelper.decrypt(entity.title);
+                            if (!hideTitle && (rawTitle == null || rawTitle.trim().isEmpty())) {
+                                rawTitle = context.getString(R.string.no_title);
                             }
-                            if (text == null) text = "";
-                            decryptedCache.put(entity.id, new String[]{title, text});
+                            title = com.zygisk_enc.notivault.util.RedactionHelper.getDisplayTitle(
+                                    redactionMode,
+                                    rawTitle,
+                                    appName,
+                                    context.getString(R.string.redacted_title_placeholder),
+                                    false);
+                            text = hideTitle ? null : context.getString(R.string.redacted_widget_placeholder);
+                        } else {
+                            String[] cached = decryptedCache.get(entity.id);
+                            if (cached != null) {
+                                title = cached[0];
+                                text = cached[1];
+                            } else {
+                                title = EncryptionHelper.decrypt(entity.title);
+                                text = EncryptionHelper.decrypt(entity.text);
+                                if (title == null || title.trim().isEmpty()) {
+                                    title = context.getString(R.string.no_title);
+                                }
+                                if (text == null) text = "";
+                                decryptedCache.put(entity.id, new String[]{title, text});
+                            }
                         }
 
                         String timeStr = DateUtils.getTimeString(context, entity.timestamp);
-                        String appName = ProfileUtil.getAppLabel(context, entity.packageName, entity.userId, entity.appName);
 
                         newItems.add(new FeedItem(
                                 entity.id,
@@ -114,21 +158,20 @@ public class NotificationFeedService extends RemoteViewsService {
                 }
 
                 if (currentVersion == loadVersion) {
-                    feedItems.clear();
-                    feedItems.addAll(newItems);
+                    feedItems = Collections.unmodifiableList(newItems);
                 }
             } catch (Exception e) {
                 if (currentVersion == loadVersion) {
-                    feedItems.clear();
+                    feedItems = Collections.emptyList();
                 }
             }
         }
 
         @Override
         public void onDestroy() {
-            feedItems.clear();
-            iconCache.clear();
-            decryptedCache.clear();
+            feedItems = Collections.emptyList();
+            iconCache.evictAll();
+            decryptedCache.evictAll();
         }
 
         @Override
@@ -139,11 +182,13 @@ public class NotificationFeedService extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int position) {
             try {
-                if (position < 0 || position >= feedItems.size()) {
+                syncCacheEpoch();
+                List<FeedItem> snapshot = feedItems;
+                if (position < 0 || position >= snapshot.size()) {
                     return null;
                 }
 
-                FeedItem item = feedItems.get(position);
+                FeedItem item = snapshot.get(position);
                 RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.item_widget_notification);
 
                 // App Name & Time
@@ -152,11 +197,16 @@ public class NotificationFeedService extends RemoteViewsService {
 
                 // Pre-decrypted Title & Text
                 views.setTextViewText(R.id.tv_item_title, item.title);
-                views.setTextViewText(R.id.tv_item_text, item.text);
+                if (item.text == null) {
+                    views.setViewVisibility(R.id.tv_item_text, android.view.View.GONE);
+                } else {
+                    views.setViewVisibility(R.id.tv_item_text, android.view.View.VISIBLE);
+                    views.setTextViewText(R.id.tv_item_text, item.text);
+                }
 
                 // Fast Cached App Icon
                 Bitmap iconBitmap = getCachedAppIconBitmap(item.packageName, item.userId);
-                if (iconBitmap != null) {
+                if (iconBitmap != null && !iconBitmap.isRecycled()) {
                     views.setImageViewBitmap(R.id.iv_item_app_icon, iconBitmap);
                 } else {
                     views.setImageViewResource(R.id.iv_item_app_icon, R.mipmap.ic_launcher);
@@ -177,38 +227,18 @@ public class NotificationFeedService extends RemoteViewsService {
         private Bitmap getCachedAppIconBitmap(String packageName, int userId) {
             if (packageName == null) return null;
             String key = packageName + "_" + userId;
-            if (iconCache.containsKey(key)) {
-                return iconCache.get(key);
+            Bitmap cached = iconCache.get(key);
+            if (cached != null && !cached.isRecycled()) {
+                return cached;
             }
 
-            try {
-                Drawable drawable = ProfileUtil.getBadgedAppIcon(context, packageName, userId);
-                if (drawable == null) {
-                    PackageManager pm = context.getPackageManager();
-                    drawable = pm.getApplicationIcon(packageName);
-                }
-
-                int size = 64;
-                Bitmap bitmap;
-                if (drawable instanceof BitmapDrawable) {
-                    Bitmap raw = ((BitmapDrawable) drawable).getBitmap();
-                    if (raw != null && raw.getWidth() == size && raw.getHeight() == size) {
-                        bitmap = raw;
-                    } else {
-                        bitmap = Bitmap.createScaledBitmap(raw, size, size, true);
-                    }
-                } else {
-                    bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                    Canvas canvas = new Canvas(bitmap);
-                    drawable.setBounds(0, 0, size, size);
-                    drawable.draw(canvas);
-                }
-
+            Bitmap bitmap = com.zygisk_enc.notivault.util.AppIconLoader
+                    .getInstance(context)
+                    .getOrLoadBitmapSync(packageName, userId, 64);
+            if (bitmap != null) {
                 iconCache.put(key, bitmap);
-                return bitmap;
-            } catch (Exception e) {
-                return null;
             }
+            return bitmap;
         }
 
         @Override
@@ -223,8 +253,9 @@ public class NotificationFeedService extends RemoteViewsService {
 
         @Override
         public long getItemId(int position) {
-            if (position >= 0 && position < feedItems.size()) {
-                return feedItems.get(position).id;
+            List<FeedItem> snapshot = feedItems;
+            if (position >= 0 && position < snapshot.size()) {
+                return snapshot.get(position).id;
             }
             return position;
         }

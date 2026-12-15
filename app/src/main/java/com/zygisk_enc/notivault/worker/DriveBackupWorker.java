@@ -37,6 +37,7 @@ public class DriveBackupWorker extends Worker {
         String folderUriStr = prefs.getString(KEY_FOLDER_URI, null);
         String password     = prefs.getString(KEY_PASSWORD, null);
         boolean includeMedia = com.zygisk_enc.notivault.util.PreferenceUtil.getCloudBackupIncludeMedia(ctx);
+        boolean singleFileMode = com.zygisk_enc.notivault.util.PreferenceUtil.isCloudBackupSingleFile(ctx);
 
         if (folderUriStr == null || folderUriStr.isEmpty()) {
             Log.w(TAG, "No backup folder configured — skipping scheduled backup.");
@@ -44,11 +45,6 @@ public class DriveBackupWorker extends Worker {
         }
 
         Uri folderUri = Uri.parse(folderUriStr);
-
-        // Build a timestamped filename: notivault_backup_20260727_080000.vault
-        String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                .format(new java.util.Date());
-        String filename = "notivault_backup_" + timestamp + ".vault";
 
         // Use DocumentFile to create a file inside the persisted SAF folder
         androidx.documentfile.provider.DocumentFile folder =
@@ -60,7 +56,7 @@ public class DriveBackupWorker extends Worker {
         }
 
         androidx.documentfile.provider.DocumentFile newFile =
-                folder.createFile("application/octet-stream", filename);
+                BackupUtil.createCloudBackupTargetFile(folder, singleFileMode);
 
         if (newFile == null) {
             Log.e(TAG, "Could not create backup file in the folder.");
@@ -78,6 +74,7 @@ public class DriveBackupWorker extends Worker {
 
             @Override
             public void onSuccess() {
+                BackupUtil.finalizeSingleCloudBackupFile(ctx, folderUri, fileUri, singleFileMode);
                 success.set(true);
                 latch.countDown();
             }
@@ -98,12 +95,14 @@ public class DriveBackupWorker extends Worker {
             return Result.failure();
         }
 
-        // Save last successful backup timestamp
-        PreferenceManager.getDefaultSharedPreferences(ctx)
-                .edit()
-                .putLong("cloud_backup_last_run", System.currentTimeMillis())
-                .apply();
-
-        return success.get() ? Result.success() : Result.failure();
+        if (success.get()) {
+            // Save last successful backup timestamp only when upload actually succeeded.
+            PreferenceManager.getDefaultSharedPreferences(ctx)
+                    .edit()
+                    .putLong("cloud_backup_last_run", System.currentTimeMillis())
+                    .apply();
+            return Result.success();
+        }
+        return Result.failure();
     }
 }

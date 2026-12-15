@@ -81,6 +81,48 @@ public final class MetadataHelper {
         }
     }
 
+    /**
+     * Builds a lightweight metadata snapshot directly from Android notification
+     * objects for real-time capture rule evaluation without requiring JSON encoding.
+     */
+    @NonNull
+    public static AppRuleDecision.RuleMetadata extractForRule(
+            @NonNull StatusBarNotification sbn,
+            @NonNull Notification notification,
+            int userId) {
+        List<String> flagNames = parseFlags(notification.flags);
+        List<String> actionTitles = new ArrayList<>();
+        int actionsCount = 0;
+        if (notification.actions != null) {
+            actionsCount = notification.actions.length;
+            for (Notification.Action action : notification.actions) {
+                if (action != null && action.title != null) {
+                    actionTitles.add(action.title.toString());
+                }
+            }
+        }
+
+        return AppRuleDecision.RuleMetadata.builder()
+                .channelId(notification.getChannelId())
+                .category(notification.category)
+                .priority(parsePriority(notification.priority))
+                .priorityRaw(notification.priority)
+                .visibility(parseVisibility(notification.visibility))
+                .flags(flagNames)
+                .isOngoing(sbn.isOngoing() || (notification.flags & Notification.FLAG_ONGOING_EVENT) != 0)
+                .isClearable(sbn.isClearable())
+                .isGroupSummary((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0)
+                .tag(sbn.getTag())
+                .shortcutId(notification.getShortcutId())
+                .groupKey(sbn.getGroupKey())
+                .key(sbn.getKey())
+                .notificationId(sbn.getId())
+                .actionsCount(actionsCount)
+                .actionTitles(actionTitles)
+                .userId(userId)
+                .build();
+    }
+
     private static String parsePriority(int priority) {
         switch (priority) {
             case Notification.PRIORITY_MAX: return "Max (+2)";

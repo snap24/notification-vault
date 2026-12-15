@@ -56,14 +56,18 @@ public class WidgetConfigAuthActivity extends AppCompatActivity {
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                         super.onAuthenticationError(errorCode, errString);
-                        Toast.makeText(WidgetConfigAuthActivity.this, R.string.toast_widget_setup_cancelled, Toast.LENGTH_SHORT).show();
-                        finish();
+                        if (!isFinishing() && !isDestroyed()) {
+                            Toast.makeText(WidgetConfigAuthActivity.this, R.string.toast_widget_setup_cancelled, Toast.LENGTH_SHORT).show();
+                            finish();
+                        }
                     }
 
                     @Override
                     public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                         super.onAuthenticationSucceeded(result);
-                        completeWidgetPlacement();
+                        if (!isFinishing() && !isDestroyed()) {
+                            completeWidgetPlacement();
+                        }
                     }
 
                     @Override

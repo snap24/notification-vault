@@ -31,6 +31,52 @@ public class RuleDialogHelper {
         void onSaved(AppRuleEntity newRule);
     }
 
+    /**
+     * Binds the shared quick-insert metadata chips so tapping a chip inserts
+     * the corresponding {@code field:value} token into the focused rule input.
+     */
+    public static void bindMetadataFilterChips(
+            @NonNull View root,
+            @NonNull TextInputEditText tietBlockKeywords,
+            @NonNull TextInputEditText tietAllowKeywords) {
+        ViewGroup chipGroup = root.findViewById(R.id.chip_group_metadata_tokens);
+        if (chipGroup == null) return;
+        for (int i = 0; i < chipGroup.getChildCount(); i++) {
+            View child = chipGroup.getChildAt(i);
+            Object tagObj = child.getTag();
+            if (!(tagObj instanceof String)) continue;
+            final String token = (String) tagObj;
+            child.setOnClickListener(v -> {
+                TextInputEditText target = tietAllowKeywords.hasFocus()
+                        ? tietAllowKeywords
+                        : tietBlockKeywords;
+                if (!target.isEnabled()) return;
+                String current = target.getText() != null ? target.getText().toString() : "";
+                String updated = AppRuleDecision.appendRuleToken(current, token);
+                target.setText(updated);
+                target.requestFocus();
+                if (target.getText() != null) {
+                    target.setSelection(target.getText().length());
+                }
+            });
+        }
+    }
+
+    /**
+     * Enables or disables all quick-insert metadata filter chips in unison.
+     */
+    public static void setMetadataFilterChipsEnabled(@NonNull View root, boolean enabled) {
+        View container = root.findViewById(R.id.layout_metadata_chips);
+        if (container != null) {
+            container.setAlpha(enabled ? 1f : 0.45f);
+        }
+        ViewGroup chipGroup = root.findViewById(R.id.chip_group_metadata_tokens);
+        if (chipGroup == null) return;
+        for (int i = 0; i < chipGroup.getChildCount(); i++) {
+            chipGroup.getChildAt(i).setEnabled(enabled);
+        }
+    }
+
     public static void showRuleDialog(Context context, LifecycleOwner lifecycleOwner, String packageName, String appName, NotificationViewModel viewModel, RuleSaveCallback callback) {
         AppExecutor.execute(() -> {
             com.zygisk_enc.notivault.database.AppDatabase db = com.zygisk_enc.notivault.database.AppDatabase.getInstance(context);
@@ -53,19 +99,24 @@ public class RuleDialogHelper {
                     tietBlockKeywords.setEnabled(existingRule.isRuleEnabled);
                     tilAllowKeywords.setEnabled(existingRule.isRuleEnabled);
                     tietAllowKeywords.setEnabled(existingRule.isRuleEnabled);
+                    setMetadataFilterChipsEnabled(view, existingRule.isRuleEnabled);
                 } else {
                     switchBlockAll.setChecked(false);
                     tilBlockKeywords.setEnabled(false);
                     tietBlockKeywords.setEnabled(false);
                     tilAllowKeywords.setEnabled(false);
                     tietAllowKeywords.setEnabled(false);
+                    setMetadataFilterChipsEnabled(view, false);
                 }
+
+                bindMetadataFilterChips(view, tietBlockKeywords, tietAllowKeywords);
 
                 switchBlockAll.setOnCheckedChangeListener((buttonView, isChecked) -> {
                     tilBlockKeywords.setEnabled(isChecked);
                     tietBlockKeywords.setEnabled(isChecked);
                     tilAllowKeywords.setEnabled(isChecked);
                     tietAllowKeywords.setEnabled(isChecked);
+                    setMetadataFilterChipsEnabled(view, isChecked);
                 });
 
                 AlertDialog dialog = new MaterialAlertDialogBuilder(context)
@@ -82,7 +133,8 @@ public class RuleDialogHelper {
                         String blockKeywords = tietBlockKeywords.getText() != null ? tietBlockKeywords.getText().toString().trim() : "";
                         String allowKeywords = tietAllowKeywords.getText() != null ? tietAllowKeywords.getText().toString().trim() : "";
 
-                        AppRuleEntity newRule = new AppRuleEntity(packageName, appName, false, blockKeywords, allowKeywords, isRuleEnabled);
+                        boolean preserveBlockAll = existingRule != null && existingRule.blockAll;
+                        AppRuleEntity newRule = new AppRuleEntity(packageName, appName, preserveBlockAll, blockKeywords, allowKeywords, isRuleEnabled);
                         viewModel.insertRule(newRule);
                         Toast.makeText(context, R.string.rule_saved, Toast.LENGTH_SHORT).show();
                         if (callback != null) callback.onSaved(newRule);
@@ -103,72 +155,46 @@ public class RuleDialogHelper {
     }
 
     public static void showRulesListDialog(Context context, LifecycleOwner lifecycleOwner, NotificationViewModel viewModel) {
-        PackageManager pm = context.getPackageManager();
-        AppExecutor.execute(() -> {
-            List<android.content.pm.ApplicationInfo> packages = pm.getInstalledApplications(0);
-            List<AppInfoItem> userAppItems = new java.util.ArrayList<>();
-            List<AppInfoItem> systemAppItems = new java.util.ArrayList<>();
+        final boolean[] dialogShown = {false};
+        InstalledAppsRepository.getInstance(context).loadApps(snapshot -> {
+            if (dialogShown[0]) return;
+            dialogShown[0] = true;
 
-            for (android.content.pm.ApplicationInfo info : packages) {
-                if (info.packageName.equals(context.getPackageName())) {
-                    continue;
-                }
-                
-                boolean isSystem = (info.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-                        || (info.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
-                
-                AppInfoItem item = new AppInfoItem();
-                item.packageName = info.packageName;
-                item.appName = pm.getApplicationLabel(info).toString();
-                item.isCaptureEnabled = true;
-                item.isSystemApp = isSystem;
+            AppExecutor.execute(() -> {
+                com.zygisk_enc.notivault.database.AppDatabase db = com.zygisk_enc.notivault.database.AppDatabase.getInstance(context);
+                List<AppRuleEntity> rules = db.appRuleDao().getAllRulesSync();
 
-                if (isSystem) {
-                    systemAppItems.add(item);
-                } else {
-                    userAppItems.add(item);
+                java.util.Map<String, AppRuleEntity> ruleMap = new java.util.HashMap<>();
+                if (rules != null) {
+                    for (AppRuleEntity r : rules) {
+                        ruleMap.put(r.packageName, r);
+                    }
                 }
-            }
-            
-            com.zygisk_enc.notivault.database.AppDatabase db = com.zygisk_enc.notivault.database.AppDatabase.getInstance(context);
-            List<AppRuleEntity> rules = db.appRuleDao().getAllRulesSync();
-            
-            java.util.Map<String, AppRuleEntity> ruleMap = new java.util.HashMap<>();
-            if (rules != null) {
-                for (AppRuleEntity r : rules) {
-                    ruleMap.put(r.packageName, r);
-                }
-            }
-            
-            for (AppInfoItem item : userAppItems) {
-                AppRuleEntity rule = ruleMap.get(item.packageName);
-                if (rule != null) {
-                    item.rule = rule;
-                    item.isCaptureEnabled = !rule.blockAll;
-                } else {
-                    item.rule = null;
-                    item.isCaptureEnabled = true;
-                }
-            }
 
-            for (AppInfoItem item : systemAppItems) {
-                AppRuleEntity rule = ruleMap.get(item.packageName);
-                if (rule != null) {
-                    item.rule = rule;
-                    item.isCaptureEnabled = !rule.blockAll;
-                } else {
-                    item.rule = null;
-                    item.isCaptureEnabled = true;
+                List<AppInfoItem> userAppItems = new java.util.ArrayList<>(snapshot.personalUserApps.size());
+                for (InstalledAppsRepository.InstalledAppEntry entry : snapshot.personalUserApps) {
+                    userAppItems.add(buildRuleDialogItem(entry, ruleMap.get(entry.packageName)));
                 }
-            }
-            
-            userAppItems.sort((a, b) -> a.appName.compareToIgnoreCase(b.appName));
-            systemAppItems.sort((a, b) -> a.appName.compareToIgnoreCase(b.appName));
-            
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                showRulesManagerDialog(context, lifecycleOwner, userAppItems, systemAppItems, viewModel);
+
+                List<AppInfoItem> systemAppItems = new java.util.ArrayList<>(snapshot.personalSystemApps.size());
+                for (InstalledAppsRepository.InstalledAppEntry entry : snapshot.personalSystemApps) {
+                    systemAppItems.add(buildRuleDialogItem(entry, ruleMap.get(entry.packageName)));
+                }
+
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                        showRulesManagerDialog(context, lifecycleOwner, userAppItems, systemAppItems, viewModel));
             });
         });
+    }
+
+    private static AppInfoItem buildRuleDialogItem(InstalledAppsRepository.InstalledAppEntry entry, AppRuleEntity rule) {
+        AppInfoItem item = new AppInfoItem();
+        item.packageName = entry.packageName;
+        item.appName = entry.appName;
+        item.isSystemApp = entry.isSystem;
+        item.rule = rule;
+        item.isCaptureEnabled = (rule == null) || !rule.blockAll;
+        return item;
     }
 
     private static void showRulesManagerDialog(Context context, LifecycleOwner lifecycleOwner, 
@@ -330,9 +356,10 @@ public class RuleDialogHelper {
             if (query == null || query.trim().isEmpty()) {
                 filteredList.addAll(fullList);
             } else {
-                String lower = query.toLowerCase().trim();
+                java.util.Locale locale = java.util.Locale.getDefault();
+                String lower = query.toLowerCase(locale).trim();
                 for (AppInfoItem item : fullList) {
-                    if (item.appName.toLowerCase().contains(lower) || item.packageName.toLowerCase().contains(lower)) {
+                    if (item.appName.toLowerCase(locale).contains(lower) || item.packageName.toLowerCase(locale).contains(lower)) {
                         filteredList.add(item);
                     }
                 }
@@ -358,30 +385,39 @@ public class RuleDialogHelper {
             // Determine status text and background color dynamically
             int statusColorAttr;
             int cardColorAttr;
+            int strokeColorAttr;
             String statusText;
 
             if (!item.isCaptureEnabled) {
                 statusText = context.getString(R.string.status_recording_disabled);
-                statusColorAttr = com.google.android.material.R.attr.colorError;
-                cardColorAttr = com.google.android.material.R.attr.colorErrorContainer;
+                statusColorAttr = com.google.android.material.R.attr.colorOnSurfaceVariant;
+                cardColorAttr = R.attr.glassSurfaceLow;
+                strokeColorAttr = R.attr.glassStroke;
             } else if (item.rule != null && item.rule.isRuleEnabled && 
                        ((item.rule.blockKeywords != null && !item.rule.blockKeywords.isEmpty()) || 
                         (item.rule.allowKeywords != null && !item.rule.allowKeywords.isEmpty()))) {
                 statusText = context.getString(R.string.status_filters_active);
                 statusColorAttr = com.google.android.material.R.attr.colorPrimary;
-                cardColorAttr = com.google.android.material.R.attr.colorSecondaryContainer;
+                cardColorAttr = R.attr.glassSurfaceTonal;
+                strokeColorAttr = R.attr.glassStrokeTonal;
             } else {
                 statusText = context.getString(R.string.status_recording_active);
                 statusColorAttr = com.google.android.material.R.attr.colorOnSurfaceVariant;
-                cardColorAttr = com.google.android.material.R.attr.colorSurfaceContainerLow;
+                cardColorAttr = R.attr.glassSurface;
+                strokeColorAttr = R.attr.glassStroke;
             }
 
             int textColor = com.google.android.material.color.MaterialColors.getColor(context, statusColorAttr, android.graphics.Color.GRAY);
-            int cardColor = com.google.android.material.color.MaterialColors.getColor(context, cardColorAttr, android.graphics.Color.WHITE);
+            int cardColor = com.google.android.material.color.MaterialColors.getColor(context, cardColorAttr, android.graphics.Color.TRANSPARENT);
+            int strokeColor = com.google.android.material.color.MaterialColors.getColor(context, strokeColorAttr, android.graphics.Color.GRAY);
 
             holder.tvStatus.setText(statusText);
             holder.tvStatus.setTextColor(textColor);
+            holder.ivIcon.setAlpha(item.isCaptureEnabled ? 1f : 0.65f);
+            holder.tvName.setAlpha(item.isCaptureEnabled ? 1f : 0.72f);
+            holder.tvStatus.setAlpha(item.isCaptureEnabled ? 1f : 0.78f);
             holder.card.setCardBackgroundColor(android.content.res.ColorStateList.valueOf(cardColor));
+            holder.card.setStrokeColor(android.content.res.ColorStateList.valueOf(strokeColor));
 
             holder.switchCapture.setOnCheckedChangeListener(null);
             holder.switchCapture.setChecked(item.isCaptureEnabled);

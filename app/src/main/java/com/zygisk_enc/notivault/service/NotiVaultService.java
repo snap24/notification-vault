@@ -55,6 +55,13 @@ public class NotiVaultService extends NotificationListenerService {
     public void onCreate() {
         super.onCreate();
         executor = Executors.newSingleThreadExecutor();
+        com.zygisk_enc.notivault.util.QuickAccessNotificationHelper.sync(this);
+    }
+
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        com.zygisk_enc.notivault.util.QuickAccessNotificationHelper.sync(this);
     }
 
     @Override
@@ -182,22 +189,21 @@ public class NotiVaultService extends NotificationListenerService {
             }
         }
         
-        // Fallback for standard single notifications (e.g. Screenshots, Instagram posts, MMS, etc.)
-        if (imageUris.isEmpty()) {
-            if (extras.containsKey(Notification.EXTRA_PICTURE)) {
-                Object picture = extras.get(Notification.EXTRA_PICTURE);
-                if (picture instanceof Bitmap) {
-                    mainPicture = (Bitmap) picture;
-                } else if (picture instanceof Icon) {
-                    // Icon -> Bitmap decode is deferred to the worker thread.
-                    mainPictureIcon = (Icon) picture;
-                }
+        // Also extract EXTRA_PICTURE / android.pictureIcon as fallback when MessagingStyle
+        // content:// URIs fail to open (e.g. across Work/Personal profile boundaries).
+        if (extras.containsKey(Notification.EXTRA_PICTURE)) {
+            Object picture = extras.get(Notification.EXTRA_PICTURE);
+            if (picture instanceof Bitmap) {
+                mainPicture = (Bitmap) picture;
+            } else if (picture instanceof Icon) {
+                // Icon -> Bitmap decode is deferred to the worker thread.
+                mainPictureIcon = (Icon) picture;
             }
-            if (mainPicture == null && mainPictureIcon == null && extras.containsKey("android.pictureIcon")) {
-                Object pictureIconObj = extras.get("android.pictureIcon");
-                if (pictureIconObj instanceof Icon) {
-                    mainPictureIcon = (Icon) pictureIconObj;
-                }
+        }
+        if (mainPicture == null && mainPictureIcon == null && extras.containsKey("android.pictureIcon")) {
+            Object pictureIconObj = extras.get("android.pictureIcon");
+            if (pictureIconObj instanceof Icon) {
+                mainPictureIcon = (Icon) pictureIconObj;
             }
         }
 
@@ -225,57 +231,79 @@ public class NotiVaultService extends NotificationListenerService {
         final Bitmap finalMainPicture = mainPicture;
         final Icon finalMainPictureIcon = mainPictureIcon;
 
-        executor.execute(() -> {
+        ExecutorService exec = this.executor;
+        if (exec == null || exec.isShutdown()) {
+            return;
+        }
+        try {
+            exec.execute(() -> {
             // Extended metadata JSON is relatively costly, keep it off the listener's main thread.
             if (PreferenceUtil.isExtendedMetadataEnabled(this)) {
                 entity.metadata = MetadataHelper.extractJson(sbn, notification, this);
             }
             AppDatabase db = AppDatabase.getInstance(this);
             
-            // Check App Rules before inserting (using original plain-text values)
+            // Check App Rules before inserting (using original plain-text values + metadata)
             AppRuleEntity rule = db.appRuleDao().getRuleSync(entity.packageName);
             if (rule != null) {
                 String content = (finalTitle + " " + finalText + " " + (finalBigText != null ? finalBigText : "")).trim();
+                AppRuleDecision.RuleMetadata ruleMeta = null;
+                if (!rule.blockAll && rule.isRuleEnabled
+                        && AppRuleDecision.hasMetadataFilters(rule.blockKeywords, rule.allowKeywords)) {
+                    ruleMeta = MetadataHelper.extractForRule(sbn, notification, finalUserId);
+                }
                 if (AppRuleDecision.shouldSkip(rule.blockAll, rule.isRuleEnabled,
-                        rule.blockKeywords, rule.allowKeywords, content)) {
-                    return; // App switched off or content filtered by keywords
+                        rule.blockKeywords, rule.allowKeywords, content, ruleMeta)) {
+                    return; // App switched off or content/metadata filtered by rule
                 }
             }
 
-            // Check for duplicate consecutive notifications against the last notification for this package
-            NotificationEntity lastNotif = db.notificationDao().getLastNotificationForPackage(entity.packageName);
-            boolean pkgMatches = lastNotif != null && entity.packageName != null && entity.packageName.equals(lastNotif.packageName);
+            // Check for duplicate consecutive notifications against the last notification for this package + user profile
+            NotificationEntity lastNotif = db.notificationDao().getLastNotificationForPackage(entity.packageName, entity.userId);
+            boolean pkgMatches = lastNotif != null
+                    && entity.packageName != null
+                    && entity.packageName.equals(lastNotif.packageName)
+                    && lastNotif.userId == entity.userId;
             
-            // Background thread image extraction
+            final boolean captureMediaForApp =
+                    PreferenceUtil.isMediaCaptureEnabledForApp(this, finalPackageName);
+
+            // Background thread image extraction (skipped cleanly when media capture is disabled)
             List<byte[]> incomingPlainByteList = new ArrayList<>();
-            if (finalImageUris != null && !finalImageUris.isEmpty()) {
-                for (Uri u : finalImageUris) {
-                    Bitmap bmp = getBitmapFromUri(u);
-                    byte[] encoded = encodeBitmapToJpeg(bmp);
-                    if (bmp != null && !bmp.isRecycled()) {
-                        bmp.recycle();
+            List<byte[]> newImagesToSave = new ArrayList<>();
+            if (captureMediaForApp) {
+                if (finalImageUris != null && !finalImageUris.isEmpty()) {
+                    for (Uri u : finalImageUris) {
+                        Bitmap bmp = getBitmapFromUri(u);
+                        byte[] encoded = encodeBitmapToJpeg(bmp);
+                        if (bmp != null && !bmp.isRecycled()) {
+                            bmp.recycle();
+                        }
+                        if (encoded != null) {
+                            incomingPlainByteList.add(encoded);
+                        }
+                    }
+                }
+                if (incomingPlainByteList.isEmpty()) {
+                    boolean decodedFromIcon = (finalMainPicture == null && finalMainPictureIcon != null);
+                    Bitmap resolvedMainPicture = finalMainPicture != null
+                            ? finalMainPicture : getBitmapFromIcon(finalMainPictureIcon);
+                    byte[] encoded = encodeBitmapToJpeg(resolvedMainPicture);
+                    if (decodedFromIcon && resolvedMainPicture != null && !resolvedMainPicture.isRecycled()) {
+                        resolvedMainPicture.recycle();
                     }
                     if (encoded != null) {
                         incomingPlainByteList.add(encoded);
                     }
                 }
-            }
-            if (incomingPlainByteList.isEmpty()) {
-                Bitmap resolvedMainPicture = finalMainPicture != null
-                        ? finalMainPicture : getBitmapFromIcon(finalMainPictureIcon);
-                byte[] encoded = encodeBitmapToJpeg(resolvedMainPicture);
-                if (encoded != null) {
-                    incomingPlainByteList.add(encoded);
-                }
-            }
 
-            // Suppress images that are already saved in lastNotif's imagePath
-            List<byte[]> newImagesToSave = new ArrayList<>();
-            for (byte[] b : incomingPlainByteList) {
-                if (lastNotif != null && pkgMatches && lastNotif.imagePath != null && isDuplicateImage(b, lastNotif.imagePath)) {
-                    continue; // Already saved in this album
+                // Suppress images that are already saved in lastNotif's imagePath
+                for (byte[] b : incomingPlainByteList) {
+                    if (lastNotif != null && pkgMatches && lastNotif.imagePath != null && isDuplicateImage(b, lastNotif.imagePath)) {
+                        continue; // Already saved in this album
+                    }
+                    newImagesToSave.add(b);
                 }
-                newImagesToSave.add(b);
             }
 
             boolean isDuplicate = false;
@@ -295,7 +323,7 @@ public class NotiVaultService extends NotificationListenerService {
                 boolean lastIsPhotoPlaceholder = (lastNotif.imagePath == null || lastNotif.imagePath.isEmpty()) && isPhotoMessageText(lastText);
 
                 // 1. IMAGE SESSION COALESCING: Group/upgrade if previous is an active image card or photo placeholder within 15s
-                if ((lastIsImage || lastIsPhotoPlaceholder) && titleMatches && photoTimeMatches && (isIncomingImage || isMediaEvent)) {
+                if (captureMediaForApp && (lastIsImage || lastIsPhotoPlaceholder) && titleMatches && photoTimeMatches && (isIncomingImage || isMediaEvent)) {
                     String updatedImagePath = lastNotif.imagePath;
                     for (byte[] newBytes : newImagesToSave) {
                         String savedPath = saveEncryptedBytesToFile(newBytes, entity.packageName);
@@ -320,7 +348,8 @@ public class NotiVaultService extends NotificationListenerService {
                         displayText = (newCount > 1 ? "📷 " + newCount + " photos" : "📷 Photo");
                     }
 
-                    db.notificationDao().updatePhotoSession(lastNotif.id, displayText, displayText, entity.timestamp, updatedImagePath, newCount);
+                    db.notificationDao().updatePhotoSession(
+                            lastNotif.id, displayText, displayText, entity.timestamp, updatedImagePath, newCount);
                     isPhotoSessionCoalesced = true;
 
                 // 2. TEXT DUPLICATE MERGING: Group consecutive identical text messages
@@ -329,8 +358,10 @@ public class NotiVaultService extends NotificationListenerService {
                         // OS redraw / system update of the same notification within 1.5s -> ignore
                         return;
                     }
-                    isDuplicate = true;
-                    db.notificationDao().updateDuplicate(lastNotif.id, lastNotif.duplicateCount + 1, entity.timestamp);
+                    if (PreferenceUtil.isDuplicateStackingEnabledForApp(this, entity.packageName)) {
+                        isDuplicate = true;
+                        db.notificationDao().updateDuplicate(lastNotif.id, lastNotif.duplicateCount + 1, entity.timestamp);
+                    }
                 }
             }
 
@@ -361,9 +392,7 @@ public class NotiVaultService extends NotificationListenerService {
                 // Resolve the app label on the worker right before inserting; dedupe/coalesce
                 // paths above can skip the PackageManager round-trip entirely.
                 entity.appName = getAppName(finalPackageName, finalUserId);
-                java.util.Set<Long> tokenHashes = com.zygisk_enc.notivault.util.BlindIndexHelper.extractTokenHashesForNotification(
-                        entity.appName, finalTitle, finalText, finalBigText);
-                db.notificationDao().insertWithSearchTokens(entity, tokenHashes);
+                db.notificationDao().insert(entity);
             }
             
             // Throttled auto-deletion (runs at most once every 24 hours). Keep the sweep off
@@ -383,8 +412,11 @@ public class NotiVaultService extends NotificationListenerService {
                 });
             }
 
+            com.zygisk_enc.notivault.util.AppIconLoader.getInstance(getApplicationContext())
+                    .ensurePersistedAsync(finalPackageName, finalUserId);
             com.zygisk_enc.notivault.widget.WidgetHelper.requestWidgetUpdate(NotiVaultService.this);
         });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {}
     }
 
     private void deleteEncryptedFile(String imagePath) {
@@ -471,13 +503,30 @@ public class NotiVaultService extends NotificationListenerService {
     private Bitmap getBitmapFromUri(Uri uri) {
         if (uri == null) return null;
         try {
-            java.io.InputStream is = getContentResolver().openInputStream(uri);
-            if (is != null) {
-                try {
-                    return BitmapFactory.decodeStream(is);
-                } finally {
-                    is.close();
+            BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+            boundsOpts.inJustDecodeBounds = true;
+            try (java.io.InputStream boundsStream = getContentResolver().openInputStream(uri)) {
+                if (boundsStream == null) return null;
+                BitmapFactory.decodeStream(boundsStream, null, boundsOpts);
+            }
+
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
+                try (java.io.InputStream fallbackStream = getContentResolver().openInputStream(uri)) {
+                    return fallbackStream != null ? BitmapFactory.decodeStream(fallbackStream) : null;
                 }
+            }
+
+            final int maxDimPx = 1600;
+            int inSampleSize = 1;
+            while ((boundsOpts.outWidth / inSampleSize) > maxDimPx
+                    || (boundsOpts.outHeight / inSampleSize) > maxDimPx) {
+                inSampleSize *= 2;
+            }
+
+            BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+            decodeOpts.inSampleSize = inSampleSize;
+            try (java.io.InputStream decodeStream = getContentResolver().openInputStream(uri)) {
+                return decodeStream != null ? BitmapFactory.decodeStream(decodeStream, null, decodeOpts) : null;
             }
         } catch (Exception e) {
             // Ignore security or permission exceptions for content URIs
@@ -499,7 +548,7 @@ public class NotiVaultService extends NotificationListenerService {
 
     private boolean isGenericPhotoText(String text) {
         if (text == null || text.trim().isEmpty()) return true;
-        String t = text.trim().toLowerCase();
+        String t = text.trim().toLowerCase(java.util.Locale.ROOT);
         return t.equals("📷 photo") || t.equals("photo") || t.equals("📷 photos") 
                 || t.equals("photos") || t.equals("📷 image") || t.equals("image")
                 || t.equals("📷 sticker") || t.equals("sticker") || t.equals("📷 video")
@@ -510,7 +559,7 @@ public class NotiVaultService extends NotificationListenerService {
 
     private boolean isPhotoMessageText(String text) {
         if (text == null) return false;
-        String t = text.trim().toLowerCase();
+        String t = text.trim().toLowerCase(java.util.Locale.ROOT);
         return t.startsWith("📷") || t.contains("photo") || t.contains("photos") 
                 || t.contains("image") || t.contains("images") || t.contains("sticker") 
                 || t.contains("stickers") || t.contains("gif") || t.contains("media") 
