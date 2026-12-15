@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
+import com.zygisk_enc.notivault.adapter.NotificationAdapter;
 import com.zygisk_enc.notivault.database.AppDatabase;
 import com.zygisk_enc.notivault.service.BackupService;
 import com.zygisk_enc.notivault.service.ClearAllService;
@@ -64,8 +65,14 @@ public class MasterWipeHelper {
                     File[] files = filesDir.listFiles();
                     if (files != null) {
                         for (File f : files) {
-                            if (f.getName().startsWith("notif_") || f.getName().endsWith(".enc")) {
-                                f.delete();
+                            if (f.isFile()) {
+                                String name = f.getName();
+                                if (name.startsWith("img_")
+                                        || name.startsWith("notif_")
+                                        || name.endsWith(".enc")
+                                        || name.endsWith(".jpg")) {
+                                    f.delete();
+                                }
                             }
                         }
                     }
@@ -80,8 +87,12 @@ public class MasterWipeHelper {
                         .edit().clear().putBoolean("migrated_to_sqlcipher_db_v1", true).apply();
             } catch (Exception ignored) {}
 
-            // 6. Evict all in-memory LRU plaintext caches
+            // 6. Evict in-memory caches, rotate attachment/text key, and purge saved app icons
             NotificationViewModel.clearDecryptedCache();
+            NotificationAdapter.clearImageCache();
+            EncryptionHelper.handleKeyInvalidated();
+            AppIconLoader.getInstance(appCtx).purgeAllData();
+            InstalledAppsRepository.getInstance(appCtx).purgeAllData();
 
             // 7. Re-create a fresh, clean, empty encrypted database
             try {

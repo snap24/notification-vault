@@ -5,7 +5,7 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {NotificationEntity.class, AppRuleEntity.class, ToastEntity.class, SearchTokenEntity.class}, version = 13, exportSchema = false)
+@Database(entities = {NotificationEntity.class, AppRuleEntity.class, ToastEntity.class, NotificationFtsEntity.class}, version = 14, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     static {
@@ -17,11 +17,12 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
     private static volatile AppDatabase INSTANCE;
+    private static final java.util.concurrent.atomic.AtomicBoolean FREELIST_CLEANUP_RUNNING =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public abstract NotificationDao notificationDao();
     public abstract AppRuleDao appRuleDao();
     public abstract ToastDao toastDao();
-    public abstract SearchTokenDao searchTokenDao();
 
     public static final androidx.room.migration.Migration MIGRATION_1_8 = new androidx.room.migration.Migration(1, 8) {
         @Override
@@ -117,6 +118,46 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * Migrates search indexing from bloated blind-index `search_tokens` (~200 MB at 80k logs)
+     * to a compact external-content SQLite FTS4 index (`notifications_fts`), rebuilds it cleanly
+     * from `notifications`, and drops `search_tokens` so disk space can be reclaimed.
+     */
+    public static final androidx.room.migration.Migration MIGRATION_13_14 = new androidx.room.migration.Migration(13, 14) {
+        @Override
+        public void migrate(@androidx.annotation.NonNull androidx.sqlite.db.SupportSQLiteDatabase database) {
+            com.zygisk_enc.notivault.util.DatabaseCompactionHelper.onFtsMigrationStarted();
+            database.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `notifications_fts` USING FTS4(" +
+                    "`appName` TEXT, `title` TEXT, `text` TEXT, `bigText` TEXT, " +
+                    "tokenize=unicode61, content=`notifications`)");
+            database.execSQL("CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notifications_fts_BEFORE_UPDATE " +
+                    "BEFORE UPDATE ON `notifications` BEGIN DELETE FROM `notifications_fts` WHERE `docid`=OLD.`rowid`; END");
+            database.execSQL("CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notifications_fts_BEFORE_DELETE " +
+                    "BEFORE DELETE ON `notifications` BEGIN DELETE FROM `notifications_fts` WHERE `docid`=OLD.`rowid`; END");
+            database.execSQL("CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notifications_fts_AFTER_UPDATE " +
+                    "AFTER UPDATE ON `notifications` BEGIN INSERT INTO `notifications_fts`(`docid`, `appName`, `title`, `text`, `bigText`) " +
+                    "VALUES (NEW.`rowid`, NEW.`appName`, NEW.`title`, NEW.`text`, NEW.`bigText`); END");
+            database.execSQL("CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notifications_fts_AFTER_INSERT " +
+                    "AFTER INSERT ON `notifications` BEGIN INSERT INTO `notifications_fts`(`docid`, `appName`, `title`, `text`, `bigText`) " +
+                    "VALUES (NEW.`rowid`, NEW.`appName`, NEW.`title`, NEW.`text`, NEW.`bigText`); END");
+            database.execSQL("INSERT INTO `notifications_fts`(`notifications_fts`) VALUES('rebuild')");
+            database.execSQL("DROP TABLE IF EXISTS `search_tokens`");
+        }
+    };
+
+    public static void addAllMigrations(@androidx.annotation.NonNull RoomDatabase.Builder<AppDatabase> builder) {
+        builder.addMigrations(
+                MIGRATION_1_8,
+                MIGRATION_7_8,
+                MIGRATION_8_9,
+                MIGRATION_9_10,
+                MIGRATION_10_11,
+                MIGRATION_11_12,
+                MIGRATION_12_13,
+                MIGRATION_13_14
+        );
+    }
+
     public static final String DATABASE_NAME = "notivault_database_encrypted.db";
 
     public static AppDatabase getInstance(Context context) {
@@ -124,6 +165,7 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     Context appContext = context.getApplicationContext();
+                    com.zygisk_enc.notivault.util.DatabaseCompactionHelper.prepareAppContext(appContext);
                     com.zygisk_enc.notivault.util.DatabaseMigrationHelper.ensureMigrated(appContext);
 
                     if (INSTANCE == null) {
@@ -131,14 +173,32 @@ public abstract class AppDatabase extends RoomDatabase {
                         net.zetetic.database.sqlcipher.SupportOpenHelperFactory factory =
                                 new net.zetetic.database.sqlcipher.SupportOpenHelperFactory(passphrase);
 
-                        INSTANCE = Room.databaseBuilder(
+                        RoomDatabase.Builder<AppDatabase> builder = Room.databaseBuilder(
                                 appContext,
                                 AppDatabase.class,
                                 DATABASE_NAME
                         )
                         .openHelperFactory(factory)
-                        .addMigrations(MIGRATION_1_8, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
-                        .build();
+                        .addCallback(new Callback() {
+                            @Override
+                            public void onOpen(@androidx.annotation.NonNull androidx.sqlite.db.SupportSQLiteDatabase db) {
+                                super.onOpen(db);
+                                boolean ftsUpgradePending = com.zygisk_enc.notivault.util.DatabaseCompactionHelper.beginCompactionIfPending(appContext);
+                                long freePages = 0L;
+                                if (!ftsUpgradePending) {
+                                    try (android.database.Cursor c = db.query("PRAGMA freelist_count;", null)) {
+                                        if (c != null && c.moveToFirst()) {
+                                            freePages = c.getLong(0);
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+                                if (ftsUpgradePending || freePages > 1000L) {
+                                    triggerVacuumCleanupAsync(appContext, ftsUpgradePending);
+                                }
+                            }
+                        });
+                        addAllMigrations(builder);
+                        INSTANCE = builder.build();
                     }
                 }
             }
@@ -163,6 +223,52 @@ public abstract class AppDatabase extends RoomDatabase {
                 INSTANCE = null;
             }
         }
+    }
+
+    /**
+     * Flushes committed WAL pages into the main encrypted database and truncates the -wal file.
+     */
+    public void checkpointWal() {
+        try {
+            androidx.sqlite.db.SupportSQLiteDatabase sdb = getOpenHelper().getWritableDatabase();
+            try (android.database.Cursor c = sdb.query("PRAGMA wal_checkpoint(TRUNCATE);", null)) {
+                if (c != null) {
+                    while (c.moveToNext()) {}
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Runs WAL checkpoint + SQLite VACUUM in a single background task when disk reclamation
+     * is pending after FTS migration or heavy deletion, then notifies any attached UI listener.
+     */
+    public static void triggerVacuumCleanupAsync(@androidx.annotation.NonNull Context appContext, boolean notifyFtsCompaction) {
+        if (!FREELIST_CLEANUP_RUNNING.compareAndSet(false, true)) {
+            return;
+        }
+        final Context safeAppCtx = appContext.getApplicationContext();
+        com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            try {
+                Thread.sleep(400);
+                AppDatabase liveDb = INSTANCE;
+                if (liveDb == null) {
+                    liveDb = getInstance(safeAppCtx);
+                }
+                if (liveDb != null && liveDb.isOpen()) {
+                    liveDb.checkpointAndVacuum();
+                }
+            } catch (Exception ignored) {
+            } finally {
+                FREELIST_CLEANUP_RUNNING.set(false);
+                if (notifyFtsCompaction
+                        || com.zygisk_enc.notivault.util.DatabaseCompactionHelper.beginCompactionIfPending(safeAppCtx)) {
+                    com.zygisk_enc.notivault.util.DatabaseCompactionHelper.onFtsCompactionFinished(safeAppCtx);
+                }
+            }
+        });
     }
 
     public void checkpointAndVacuum() {

@@ -19,9 +19,18 @@ public interface ToastDao {
 
     @Query("SELECT * FROM toasts " +
            "WHERE (:dateStart IS NULL OR :dateEnd IS NULL OR (timestamp >= :dateStart AND timestamp <= :dateEnd)) " +
+           "AND (:useDateList = 0 OR strftime('%Y-%m-%d', timestamp / 1000, 'unixepoch', 'localtime') IN (:selectedLocalDates)) " +
            "AND (:packageName IS NULL OR packageName = :packageName) " +
            "ORDER BY timestamp DESC, id DESC LIMIT :limit")
-    LiveData<List<ToastEntity>> getFilteredToasts(int limit, Long dateStart, Long dateEnd, String packageName);
+    LiveData<List<ToastEntity>> getFilteredToasts(
+            int limit, Long dateStart, Long dateEnd, int useDateList, List<String> selectedLocalDates, String packageName);
+
+    @Query("SELECT DISTINCT strftime('%Y-%m-%d', timestamp / 1000, 'unixepoch', 'localtime') " +
+           "FROM toasts WHERE timestamp >= :startTimestamp AND timestamp <= :endTimestamp")
+    List<String> getLoggedLocalDatesBetweenSync(long startTimestamp, long endTimestamp);
+
+    @Query("DELETE FROM toasts WHERE timestamp >= :startTime AND timestamp <= :endTime")
+    void deleteByDateRange(long startTime, long endTime);
 
     @Query("SELECT * FROM toasts ORDER BY timestamp DESC")
     List<ToastEntity> getAllToastsSync();
@@ -36,7 +45,7 @@ public interface ToastDao {
     int getCountSinceSync(long startTimestamp);
 
     @Query("SELECT COUNT(*) FROM toasts " +
-           "WHERE ((:profileMode = -1) OR (:profileMode = 0 AND userId = 0) OR (:profileMode = 1 AND userId != 0)) " +
+           "WHERE ((:profileMode = -1) OR (:profileMode = 0 AND userId = 0) OR (:profileMode = 1 AND userId != 0) OR (:profileMode > 1 AND userId = :profileMode)) " +
            "AND timestamp >= :startTimestamp")
     int getCountSinceSync(long startTimestamp, int profileMode);
 
@@ -44,7 +53,7 @@ public interface ToastDao {
     int getToastCountBetweenSync(long startTimestamp, long endTimestamp);
 
     @Query("SELECT COUNT(*) FROM toasts " +
-           "WHERE ((:profileMode = -1) OR (:profileMode = 0 AND userId = 0) OR (:profileMode = 1 AND userId != 0)) " +
+           "WHERE ((:profileMode = -1) OR (:profileMode = 0 AND userId = 0) OR (:profileMode = 1 AND userId != 0) OR (:profileMode > 1 AND userId = :profileMode)) " +
            "AND timestamp >= :startTimestamp AND timestamp <= :endTimestamp")
     int getToastCountBetweenSync(long startTimestamp, long endTimestamp, int profileMode);
 
@@ -57,7 +66,7 @@ public interface ToastDao {
     @Query("SELECT packageName, appName, COUNT(*) as count, userId FROM toasts GROUP BY packageName, userId ORDER BY count DESC")
     List<AppSummary> getToastAppSummariesSync();
 
-    @Query("SELECT * FROM toasts WHERE packageName = :packageName ORDER BY timestamp DESC LIMIT 1")
+    @Query("SELECT * FROM toasts WHERE packageName = :packageName ORDER BY timestamp DESC, id DESC LIMIT 1")
     ToastEntity getLastToastForPackageSync(String packageName);
 
     @Query("SELECT * FROM toasts ORDER BY timestamp DESC LIMIT 1")

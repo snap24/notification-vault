@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import com.zygisk_enc.notivault.database.AppDatabase;
+import java.io.File;
 import java.security.KeyStore;
 import java.security.SecureRandom;
 import javax.crypto.Cipher;
@@ -64,42 +66,69 @@ public class DatabaseKeyManager {
         String encPassphraseB64 = prefs.getString(PREF_KEY_ENCRYPTED_PASSPHRASE, null);
         String ivB64 = prefs.getString(PREF_KEY_IV, null);
 
-        if (encPassphraseB64 != null && ivB64 != null) {
-            try {
-                byte[] iv = Base64.decode(ivB64, Base64.NO_WRAP);
-                byte[] encryptedBytes = Base64.decode(encPassphraseB64, Base64.NO_WRAP);
+        if (encPassphraseB64 != null || ivB64 != null) {
+            if (encPassphraseB64 == null || ivB64 == null) {
+                if (!hasDatabaseFilesOnDisk(context)) {
+                    clearStoredKeyMetadata(prefs);
+                } else {
+                    throw new IllegalStateException("Corrupted database key metadata in preferences; refusing to overwrite.");
+                }
+            } else {
+                try {
+                    byte[] iv = Base64.decode(ivB64, Base64.NO_WRAP);
+                    byte[] encryptedBytes = Base64.decode(encPassphraseB64, Base64.NO_WRAP);
 
-                SecretKey masterKey = getMasterKey();
-                Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-                GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);
-                cipher.init(Cipher.DECRYPT_MODE, masterKey, spec);
+                    SecretKey masterKey = getMasterKey();
+                    if (masterKey == null) {
+                        throw new IllegalStateException("AndroidKeyStore master key returned null for existing passphrase.");
+                    }
+                    Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+                    GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);
+                    cipher.init(Cipher.DECRYPT_MODE, masterKey, spec);
 
-                return cipher.doFinal(encryptedBytes);
-            } catch (Exception e) {
-                e.printStackTrace();
+                    return cipher.doFinal(encryptedBytes);
+                } catch (Exception e) {
+                    cachedMasterKey = null;
+                    if (!hasDatabaseFilesOnDisk(context)) {
+                        // Orphaned keystore prefs restored on a fresh install with no DB file yet:
+                        // safe to discard stale metadata and generate a new passphrase.
+                        clearStoredKeyMetadata(prefs);
+                    } else {
+                        throw new IllegalStateException("Failed to unwrap stored database passphrase; refusing to overwrite existing key.", e);
+                    }
+                }
             }
         }
 
-        // Generate a new 256-bit passphrase
+        // First-time initialization: generate a new 256-bit passphrase and persist it atomically
         byte[] rawPassphrase = new byte[PASSPHRASE_LENGTH_BYTES];
         new SecureRandom().nextBytes(rawPassphrase);
 
         try {
             SecretKey masterKey = getMasterKey();
+            if (masterKey == null) {
+                throw new IllegalStateException("AndroidKeyStore returned null master key.");
+            }
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.ENCRYPT_MODE, masterKey);
             byte[] iv = cipher.getIV();
             byte[] encryptedBytes = cipher.doFinal(rawPassphrase);
 
-            prefs.edit()
+            boolean saved = prefs.edit()
                     .putString(PREF_KEY_ENCRYPTED_PASSPHRASE, Base64.encodeToString(encryptedBytes, Base64.NO_WRAP))
                     .putString(PREF_KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-                    .apply();
+                    .commit();
+            if (!saved) {
+                throw new IllegalStateException("Failed to commit newly generated database passphrase.");
+            }
 
             return rawPassphrase;
+        } catch (RuntimeException e) {
+            cachedMasterKey = null;
+            throw e;
         } catch (Exception e) {
-            e.printStackTrace();
-            return rawPassphrase;
+            cachedMasterKey = null;
+            throw new IllegalStateException("Failed to wrap and store new database passphrase.", e);
         }
     }
 
@@ -122,6 +151,33 @@ public class DatabaseKeyManager {
             e.printStackTrace();
             return false;
         }
+    }
+
+    private static boolean hasDatabaseFilesOnDisk(Context context) {
+        if (context == null) return false;
+        Context appCtx = context.getApplicationContext();
+        if (appCtx == null) appCtx = context;
+        return hasNonEmptyDatabaseFile(
+                appCtx.getDatabasePath(AppDatabase.DATABASE_NAME),
+                appCtx.getDatabasePath("notivault_database")
+        );
+    }
+
+    static boolean hasNonEmptyDatabaseFile(File... files) {
+        if (files == null) return false;
+        for (File file : files) {
+            if (file != null && file.exists() && file.length() > 0L) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void clearStoredKeyMetadata(SharedPreferences prefs) {
+        prefs.edit()
+                .remove(PREF_KEY_ENCRYPTED_PASSPHRASE)
+                .remove(PREF_KEY_IV)
+                .commit();
     }
 
     public static String getMasterKeyAlias() {

@@ -49,7 +49,7 @@ public class EncryptionHelper {
         }
     }
 
-    public static void handleKeyInvalidated() {
+    public static synchronized void handleKeyInvalidated() {
         cachedSecretKey = null;
         try {
             KeyStore keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER);

@@ -20,6 +20,7 @@ public class NotificationViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> filterFavorites = new MutableLiveData<>(false);
     private final MutableLiveData<Long> filterDateStart = new MutableLiveData<>(null);
     private final MutableLiveData<Long> filterDateEnd = new MutableLiveData<>(null);
+    private final MutableLiveData<List<Long>> filterSelectedDaysUtc = new MutableLiveData<>(null);
     private final MutableLiveData<Integer> filterProfileMode = new MutableLiveData<>(0);
     private final MutableLiveData<Boolean> scrollToTopEvent = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> openSearchEvent = new MutableLiveData<>(false);
@@ -29,6 +30,8 @@ public class NotificationViewModel extends AndroidViewModel {
     private final LiveData<Integer> unreadCount;
     private final java.util.concurrent.atomic.AtomicBoolean isClearingAll = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private volatile boolean isCleared = false;
+    private final androidx.lifecycle.Observer<Integer> clearAllObserver;
 
     public boolean isClearingAll() {
         return isClearingAll.get();
@@ -49,7 +52,12 @@ public class NotificationViewModel extends AndroidViewModel {
 
     public static void clearDecryptedCache() {
         decryptedCache.evictAll();
+        com.zygisk_enc.notivault.widget.NotificationFeedService.invalidateWidgetDecryptedCaches();
         cacheInvalidationEvent.postValue(System.currentTimeMillis());
+    }
+
+    public LiveData<Long> getCacheInvalidationEvent() {
+        return cacheInvalidationEvent;
     }
 
     public static class OperationProgress {
@@ -91,10 +99,12 @@ public class NotificationViewModel extends AndroidViewModel {
     }
 
     public static final int PAGE_SIZE = 3000;
+    private static final java.util.concurrent.ExecutorService COORDINATOR_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "NotiVault-VMCoordinator"));
     private final MutableLiveData<Integer> loadProgress = new MutableLiveData<>(-1);
     private final MutableLiveData<OperationProgress> operationProgress = globalOperationProgress;
-    private long currentRunToken = 0;
-    private List<NotificationEntity> lastRawList = null;
+    private final java.util.concurrent.atomic.AtomicLong currentRunToken = new java.util.concurrent.atomic.AtomicLong(0L);
+    private volatile List<NotificationEntity> lastRawList = null;
     private final MutableLiveData<Integer> filterLimit = new MutableLiveData<>(PAGE_SIZE);
 
     public LiveData<Integer> getLoadProgress() {
@@ -112,7 +122,9 @@ public class NotificationViewModel extends AndroidViewModel {
     public NotificationViewModel(Application application) {
         super(application);
         repository = new NotificationRepository(application);
-        int initialProfileMode = com.zygisk_enc.notivault.util.PreferenceUtil.getActiveProfileMode(application);
+        int initialProfileMode = com.zygisk_enc.notivault.util.ProfileUtil.hasWorkProfile(application)
+                ? com.zygisk_enc.notivault.util.PreferenceUtil.getActiveProfileMode(application)
+                : com.zygisk_enc.notivault.util.ProfileUtil.MODE_PERSONAL;
         filterProfileMode.setValue(initialProfileMode);
 
         updateAppSummariesSource();
@@ -128,6 +140,7 @@ public class NotificationViewModel extends AndroidViewModel {
         notifications.addSource(filterFavorites, favs -> { if (!isBatchingUpdates) { resetLimit(); updateSource(); } });
         notifications.addSource(filterDateStart, date -> { if (!isBatchingUpdates) { resetLimit(); updateSource(); } });
         notifications.addSource(filterDateEnd, date -> { if (!isBatchingUpdates) { resetLimit(); updateSource(); } });
+        notifications.addSource(filterSelectedDaysUtc, days -> { if (!isBatchingUpdates) { resetLimit(); updateSource(); } });
         notifications.addSource(filterProfileMode, mode -> {
             if (!isBatchingUpdates) {
                 resetLimit();
@@ -158,7 +171,8 @@ public class NotificationViewModel extends AndroidViewModel {
             operationProgress.setValue(new OperationProgress(OperationProgress.TYPE_DELETING, Math.max(0, curProg)));
         }
 
-        com.zygisk_enc.notivault.service.ClearAllService.getProgressLiveData().observeForever(progress -> {
+        clearAllObserver = progress -> {
+            if (isCleared) return;
             if (progress != null && progress >= 0) {
                 isClearingAll.set(true);
                 java.util.List<NotificationEntity> empty = new java.util.ArrayList<>();
@@ -170,11 +184,21 @@ public class NotificationViewModel extends AndroidViewModel {
                 isClearingAll.set(false);
                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_NONE, -1));
                 mainHandler.post(() -> {
+                    if (isCleared) return;
                     updateSource();
                     refreshAppSummaries();
                 });
             }
-        });
+        };
+        com.zygisk_enc.notivault.service.ClearAllService.getProgressLiveData().observeForever(clearAllObserver);
+    }
+
+    @Override
+    protected void onCleared() {
+        isCleared = true;
+        com.zygisk_enc.notivault.service.ClearAllService.getProgressLiveData().removeObserver(clearAllObserver);
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onCleared();
     }
 
     private void updateAppSummariesSource() {
@@ -193,7 +217,7 @@ public class NotificationViewModel extends AndroidViewModel {
     }
 
     private void postDecryptionProgress(long runToken, int progress) {
-        if (runToken != currentRunToken) return;
+        if (runToken != currentRunToken.get()) return;
         OperationProgress currentOp = operationProgress.getValue();
         if (currentOp != null && (currentOp.type == OperationProgress.TYPE_DELETING || currentOp.type == OperationProgress.TYPE_IMPORTING || currentOp.type == OperationProgress.TYPE_BUNDLING) && currentOp.progress >= 0) {
             return;
@@ -204,6 +228,7 @@ public class NotificationViewModel extends AndroidViewModel {
     }
 
     private void clearOperationProgress(long runToken) {
+        if (runToken != currentRunToken.get()) return;
         OperationProgress currentOp = operationProgress.getValue();
         if (currentOp != null && (currentOp.type == OperationProgress.TYPE_DELETING || currentOp.type == OperationProgress.TYPE_IMPORTING || currentOp.type == OperationProgress.TYPE_BUNDLING) && currentOp.progress >= 0) {
             return;
@@ -238,13 +263,22 @@ public class NotificationViewModel extends AndroidViewModel {
 
         lastRawList = null;
         authoritativeSnapshot = null;
-        ++currentRunToken;
+        currentRunToken.incrementAndGet();
 
         String rawQuery = searchQuery.getValue();
         boolean isSearching = rawQuery != null && !rawQuery.trim().isEmpty();
         int limit = filterLimit.getValue() != null ? filterLimit.getValue() : PAGE_SIZE;
         Long dateStart = filterDateStart.getValue();
         Long dateEnd = filterDateEnd.getValue();
+        List<Long> selectedDays = filterSelectedDaysUtc.getValue();
+        boolean nonContiguous = selectedDays != null
+                && selectedDays.size() > 1
+                && selectedDays.size() <= 900
+                && !com.zygisk_enc.notivault.util.MultiDateCalendarLogic.isContiguousCalendarSpan(selectedDays);
+        int useDateList = nonContiguous ? 1 : 0;
+        List<String> dateKeyList = nonContiguous
+                ? com.zygisk_enc.notivault.util.MultiDateCalendarLogic.toLocalDateKeyList(selectedDays)
+                : java.util.Collections.singletonList("");
         int profileMode = filterProfileMode.getValue() != null ? filterProfileMode.getValue() : 0;
 
         Boolean favs = filterFavorites.getValue();
@@ -253,26 +287,24 @@ public class NotificationViewModel extends AndroidViewModel {
         if (pkg != null && pkg.isEmpty()) pkg = null;
 
         if (isSearching) {
-            java.util.List<Long> searchHashes = com.zygisk_enc.notivault.util.BlindIndexHelper.extractQueryTokenHashes(rawQuery);
-            if (searchHashes.isEmpty()) {
+            String ftsQuery = com.zygisk_enc.notivault.util.FtsQueryHelper.buildPrefixMatchQuery(rawQuery);
+            if (ftsQuery == null) {
                 if (favsOnly == 1) {
-                    currentSource = repository.getFavorites(limit, dateStart, dateEnd, profileMode);
+                    currentSource = repository.getFavorites(limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
                 } else if (pkg != null) {
-                    currentSource = repository.getNotificationsByPackage(pkg, limit, dateStart, dateEnd, profileMode);
+                    currentSource = repository.getNotificationsByPackage(pkg, limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
                 } else {
-                    currentSource = repository.getAllNotifications(limit, dateStart, dateEnd, profileMode);
+                    currentSource = repository.getAllNotifications(limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
                 }
-            } else if (searchHashes.size() == 1) {
-                currentSource = repository.searchByTokenHash(searchHashes.get(0), pkg, favsOnly, limit, dateStart, dateEnd, profileMode);
             } else {
-                currentSource = repository.searchByTokenHashes(searchHashes, searchHashes.size(), pkg, favsOnly, limit, dateStart, dateEnd, profileMode);
+                currentSource = repository.searchByFts(ftsQuery, pkg, favsOnly, limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
             }
         } else if (favsOnly == 1) {
-            currentSource = repository.getFavorites(limit, dateStart, dateEnd, profileMode);
+            currentSource = repository.getFavorites(limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
         } else if (pkg != null) {
-            currentSource = repository.getNotificationsByPackage(pkg, limit, dateStart, dateEnd, profileMode);
+            currentSource = repository.getNotificationsByPackage(pkg, limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
         } else {
-            currentSource = repository.getAllNotifications(limit, dateStart, dateEnd, profileMode);
+            currentSource = repository.getAllNotifications(limit, dateStart, dateEnd, profileMode, useDateList, dateKeyList);
         }
 
         notifications.addSource(currentSource, list -> {
@@ -280,7 +312,7 @@ public class NotificationViewModel extends AndroidViewModel {
                 notifications.setValue(new java.util.ArrayList<>());
                 return;
             }
-            final long runToken = ++currentRunToken;
+            final long runToken = currentRunToken.incrementAndGet();
 
             if (list == null) {
                 notifications.setValue(null);
@@ -288,22 +320,24 @@ public class NotificationViewModel extends AndroidViewModel {
                 return;
             }
 
-            if (isListIdentical(list, lastRawList)) {
+            List<NotificationEntity> previousList = lastRawList;
+            if (isListIdentical(list, previousList)) {
                 return;
             }
-            final int previousCount = lastRawList != null ? lastRawList.size() : 0;
+            final int previousCount = previousList != null ? previousList.size() : 0;
             lastRawList = list;
 
-            com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            COORDINATOR_EXECUTOR.execute(() -> {
                 try {
                     while (com.zygisk_enc.notivault.util.BundleManager.isBundlingInProgress()) {
+                        if (runToken != currentRunToken.get() || isClearingAll.get()) return;
                         try { Thread.sleep(50); } catch (InterruptedException ignored) {}
                     }
-                    if (runToken != currentRunToken || isClearingAll.get()) return;
+                    if (runToken != currentRunToken.get() || isClearingAll.get()) return;
 
                     final int total = list.size();
                     if (total == 0) {
-                        if (runToken == currentRunToken) {
+                        if (runToken == currentRunToken.get()) {
                             loadProgress.postValue(-1);
                             OperationProgress currentOp = operationProgress.getValue();
                             if (currentOp == null || currentOp.type == OperationProgress.TYPE_DECRYPTING || currentOp.type == OperationProgress.TYPE_NONE) {
@@ -330,7 +364,7 @@ public class NotificationViewModel extends AndroidViewModel {
                     final int batchSize = isAppendedBatch ? (total - previousCount) : total;
 
                     String query = searchQuery.getValue();
-                    final String lowerQuery = query != null ? query.toLowerCase().trim() : "";
+                    final String lowerQuery = query != null ? query.toLowerCase(java.util.Locale.getDefault()).trim() : "";
                     final boolean searchingMode = !lowerQuery.isEmpty();
 
                     final int cores = com.zygisk_enc.notivault.util.AppExecutor.getCpuCores();
@@ -349,7 +383,7 @@ public class NotificationViewModel extends AndroidViewModel {
                         com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
                             try {
                                 for (int i = startIdx; i < endIdx; i++) {
-                                    if (runToken != currentRunToken) return;
+                                    if (runToken != currentRunToken.get()) return;
                                     NotificationEntity entity = list.get(i);
                                     decryptEntity(entity);
                                     if (showProgress && i >= batchStartIndex) {
@@ -367,7 +401,7 @@ public class NotificationViewModel extends AndroidViewModel {
                     }
 
                     latch.await();
-                    if (runToken != currentRunToken) return;
+                    if (runToken != currentRunToken.get()) return;
 
                     java.util.List<NotificationEntity> filteredList = new java.util.ArrayList<>(total);
                     for (int i = 0; i < total; i++) {
@@ -377,7 +411,7 @@ public class NotificationViewModel extends AndroidViewModel {
                         }
                     }
 
-                    if (runToken == currentRunToken) {
+                    if (runToken == currentRunToken.get()) {
                         prefetchFeedIcons(filteredList);
                         authoritativeSnapshot = filteredList;
                         notifications.postValue(filteredList);
@@ -449,8 +483,8 @@ public class NotificationViewModel extends AndroidViewModel {
     }
 
     public void toggleProfileMode() {
-        int current = filterProfileMode.getValue() != null ? filterProfileMode.getValue() : 0;
-        setProfileMode(current == 0 ? 1 : 0);
+        int next = com.zygisk_enc.notivault.util.PreferenceUtil.getNextProfileMode(getApplication());
+        setProfileMode(next);
     }
 
     public void refreshAppSummaries() {
@@ -490,17 +524,66 @@ public class NotificationViewModel extends AndroidViewModel {
     public void setDateFilter(Long start, Long end) {
         Long currentStart = filterDateStart.getValue();
         Long currentEnd = filterDateEnd.getValue();
+        List<Long> currentDays = filterSelectedDaysUtc.getValue();
         boolean startSame = (start == null && currentStart == null) || (start != null && start.equals(currentStart));
         boolean endSame = (end == null && currentEnd == null) || (end != null && end.equals(currentEnd));
-        if (startSame && endSame) {
+        boolean daysAlreadyNull = (start == null && end == null) ? (currentDays == null) : true;
+        if (startSame && endSame && daysAlreadyNull) {
             return;
         }
-        filterDateStart.setValue(start);
-        filterDateEnd.setValue(end);
+        isBatchingUpdates = true;
+        try {
+            filterSelectedDaysUtc.setValue(null);
+            filterDateStart.setValue(start);
+            filterDateEnd.setValue(end);
+        } finally {
+            isBatchingUpdates = false;
+        }
+        resetLimit();
+        updateSource();
     }
-    
+
+    public void setMultiDateFilter(java.util.Collection<Long> daysUtc) {
+        if (daysUtc == null || daysUtc.isEmpty()) {
+            setDateFilter(null, null);
+            return;
+        }
+        java.util.TreeSet<Long> uniqueSorted = new java.util.TreeSet<>();
+        for (Long day : daysUtc) {
+            if (day != null) uniqueSorted.add(day);
+        }
+        if (uniqueSorted.isEmpty()) {
+            setDateFilter(null, null);
+            return;
+        }
+        long[] bounds = com.zygisk_enc.notivault.util.MultiDateCalendarLogic.getOuterLocalBounds(uniqueSorted);
+        if (bounds == null) {
+            setDateFilter(null, null);
+            return;
+        }
+        List<Long> newList = new java.util.ArrayList<>(uniqueSorted);
+        List<Long> currentList = filterSelectedDaysUtc.getValue();
+        if (newList.equals(currentList)) {
+            return;
+        }
+        isBatchingUpdates = true;
+        try {
+            filterDateStart.setValue(bounds[0]);
+            filterDateEnd.setValue(bounds[1]);
+            filterSelectedDaysUtc.setValue(newList);
+        } finally {
+            isBatchingUpdates = false;
+        }
+        resetLimit();
+        updateSource();
+    }
+
     public LiveData<Long> getFilterDateStart() {
         return filterDateStart;
+    }
+
+    public LiveData<List<Long>> getFilterSelectedDaysUtc() {
+        return filterSelectedDaysUtc;
     }
 
     public void setFilterPackage(String packageName) {
@@ -510,7 +593,7 @@ public class NotificationViewModel extends AndroidViewModel {
         }
         resetLimit();
         lastRawList = null;
-        ++currentRunToken;
+        currentRunToken.incrementAndGet();
         // Narrowing from "all apps" to a single app is a strict subset, so apply it to the
         // already-decrypted snapshot immediately. The Logs screen can then render the
         // correct filtered list on its first frame instead of flashing every other app.
@@ -550,6 +633,50 @@ public class NotificationViewModel extends AndroidViewModel {
         return narrowed;
     }
 
+    /**
+     * Switches to the notification feed for a single package, clearing any conflicting
+     * favorites, date range, or search filters and scrolling to the top.
+     */
+    public void showAppLogs(String packageName) {
+        if (packageName == null || packageName.isEmpty()) return;
+        if (Boolean.TRUE.equals(filterFavorites.getValue())
+                || filterDateStart.getValue() != null
+                || filterDateEnd.getValue() != null
+                || (filterSelectedDaysUtc.getValue() != null && !filterSelectedDaysUtc.getValue().isEmpty())
+                || (searchQuery.getValue() != null && !searchQuery.getValue().isEmpty())) {
+            isBatchingUpdates = true;
+            try {
+                searchQuery.setValue(null);
+                filterFavorites.setValue(false);
+                filterDateStart.setValue(null);
+                filterDateEnd.setValue(null);
+                filterSelectedDaysUtc.setValue(null);
+                filterPackage.setValue(packageName);
+            } finally {
+                isBatchingUpdates = false;
+            }
+            resetLimit();
+            updateSource();
+        } else {
+            setFilterPackage(packageName);
+        }
+        requestScrollToTop();
+    }
+
+    /**
+     * Returns true when the Logs feed currently has a non-search filter applied
+     * (specific app, favorites-only, or date range).
+     */
+    public boolean hasActiveFeedFilters() {
+        String pkg = filterPackage.getValue();
+        Boolean favs = filterFavorites.getValue();
+        return (pkg != null && !pkg.isEmpty())
+                || Boolean.TRUE.equals(favs)
+                || filterDateStart.getValue() != null
+                || filterDateEnd.getValue() != null
+                || (filterSelectedDaysUtc.getValue() != null && !filterSelectedDaysUtc.getValue().isEmpty());
+    }
+
     public void resetAllFilters() {
         boolean changed = false;
         isBatchingUpdates = true;
@@ -566,9 +693,10 @@ public class NotificationViewModel extends AndroidViewModel {
                 filterFavorites.setValue(false);
                 changed = true;
             }
-            if (filterDateStart.getValue() != null || filterDateEnd.getValue() != null) {
+            if (filterDateStart.getValue() != null || filterDateEnd.getValue() != null || filterSelectedDaysUtc.getValue() != null) {
                 filterDateStart.setValue(null);
                 filterDateEnd.setValue(null);
+                filterSelectedDaysUtc.setValue(null);
                 changed = true;
             }
         } finally {
@@ -578,6 +706,31 @@ public class NotificationViewModel extends AndroidViewModel {
             resetLimit();
             updateSource();
         }
+    }
+
+    /**
+     * Unconditionally resets feed filters/page window, clears cached decrypted state,
+     * and forces Room + Stats + Apps summaries to reload immediately (e.g. after backup import).
+     */
+    public void forceRefreshAfterImport() {
+        isBatchingUpdates = true;
+        try {
+            searchQuery.setValue(null);
+            filterPackage.setValue(null);
+            filterFavorites.setValue(false);
+            filterDateStart.setValue(null);
+            filterDateEnd.setValue(null);
+            filterSelectedDaysUtc.setValue(null);
+        } finally {
+            isBatchingUpdates = false;
+        }
+        decryptedCache.evictAll();
+        com.zygisk_enc.notivault.adapter.NotificationAdapter.clearImageCache();
+        resetLimit();
+        authoritativeSnapshot = null;
+        updateAppSummariesSource();
+        refreshAppSummaries();
+        cacheInvalidationEvent.setValue(System.currentTimeMillis());
     }
 
     public LiveData<Boolean> getScrollToTopEvent() {
@@ -625,7 +778,7 @@ public class NotificationViewModel extends AndroidViewModel {
             return;
         }
 
-        final long runToken = ++currentRunToken;
+        final long runToken = currentRunToken.incrementAndGet();
         decryptedCache.evictAll();
         lastRawList = null;
 
@@ -641,13 +794,26 @@ public class NotificationViewModel extends AndroidViewModel {
     }
 
     public void deleteByDateRange(long startTime, long endTime) {
-        final long runToken = ++currentRunToken;
+        prepareDeletionState();
+        repository.deleteByDateRange(startTime, endTime, createDeletionProgressCallback());
+    }
+
+    public void deleteByDays(java.util.Collection<Long> daysUtc) {
+        if (daysUtc == null || daysUtc.isEmpty()) return;
+        prepareDeletionState();
+        repository.deleteByDays(daysUtc, createDeletionProgressCallback());
+    }
+
+    private void prepareDeletionState() {
+        currentRunToken.incrementAndGet();
         decryptedCache.evictAll();
         lastRawList = null;
         loadProgress.postValue(-1);
         operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_DELETING, 0));
+    }
 
-        repository.deleteByDateRange(startTime, endTime, new NotificationRepository.ProgressCallback() {
+    private NotificationRepository.ProgressCallback createDeletionProgressCallback() {
+        return new NotificationRepository.ProgressCallback() {
             @Override
             public void onProgress(int progress) {
                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_DELETING, progress));
@@ -655,7 +821,7 @@ public class NotificationViewModel extends AndroidViewModel {
 
             @Override
             public void onComplete() {
-                ++currentRunToken;
+                currentRunToken.incrementAndGet();
                 decryptedCache.evictAll();
                 lastRawList = null;
 
@@ -666,11 +832,7 @@ public class NotificationViewModel extends AndroidViewModel {
 
                 refreshAppSummaries();
             }
-        });
-    }
-
-    public void deleteByDays(java.util.Collection<Long> daysUtc) {
-        repository.deleteByDays(daysUtc);
+        };
     }
 
     public void deleteOlderThan(long timestamp) {
@@ -704,26 +866,65 @@ public class NotificationViewModel extends AndroidViewModel {
         return repository.getNotificationsSince(startTimestamp);
     }
 
+    public void getLoggedLocalDatesBetween(
+            long startTimestamp,
+            long endTimestamp,
+            NotificationRepository.LoggedDatesCallback callback) {
+        repository.getLoggedLocalDatesBetweenAsync(startTimestamp, endTimestamp, callback);
+    }
+
     public LiveData<Long> getOldestTimestamp() {
         return repository.getOldestTimestamp();
     }
 
+    private final MutableLiveData<String> batchDeleteResultMessage = new MutableLiveData<>();
+
+    public LiveData<String> getBatchDeleteResultMessage() {
+        return batchDeleteResultMessage;
+    }
+
+    public void clearBatchDeleteResultMessage() {
+        batchDeleteResultMessage.setValue(null);
+    }
+
     public void deleteByPackages(List<String> packages) {
-        final long runToken = ++currentRunToken;
+        prepareBatchDeletion();
+        repository.deleteByPackages(packages, createBatchDeleteCallback(null));
+    }
+
+    public void deleteByAppSummaries(List<com.zygisk_enc.notivault.database.AppSummary> apps) {
+        deleteByAppSummaries(apps, null);
+    }
+
+    public void deleteByAppSummaries(List<com.zygisk_enc.notivault.database.AppSummary> apps, String successMessage) {
+        prepareBatchDeletion();
+        repository.deleteByAppSummaries(apps, createBatchDeleteCallback(successMessage));
+    }
+
+    private void prepareBatchDeletion() {
+        currentRunToken.incrementAndGet();
         decryptedCache.evictAll();
         lastRawList = null;
         loadProgress.postValue(-1);
         operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_DELETING, 0));
+    }
 
-        repository.deleteByPackages(packages, new NotificationRepository.ProgressCallback() {
+    private NotificationRepository.ProgressCallback createBatchDeleteCallback(final String successMessage) {
+        final java.util.concurrent.atomic.AtomicBoolean hadError = new java.util.concurrent.atomic.AtomicBoolean(false);
+        return new NotificationRepository.ProgressCallback() {
             @Override
             public void onProgress(int progress) {
                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_DELETING, progress));
             }
 
             @Override
+            public void onError(@androidx.annotation.NonNull Throwable error) {
+                hadError.set(true);
+            }
+
+            @Override
             public void onComplete() {
-                ++currentRunToken;
+                currentRunToken.incrementAndGet();
                 decryptedCache.evictAll();
                 lastRawList = null;
 
@@ -733,8 +934,13 @@ public class NotificationViewModel extends AndroidViewModel {
                 operationProgress.postValue(new OperationProgress(OperationProgress.TYPE_NONE, -1));
 
                 refreshAppSummaries();
+                if (hadError.get()) {
+                    batchDeleteResultMessage.postValue(getApplication().getString(com.zygisk_enc.notivault.R.string.toast_delete_failed));
+                } else if (successMessage != null && !successMessage.isEmpty()) {
+                    batchDeleteResultMessage.postValue(successMessage);
+                }
             }
-        });
+        };
     }
 
     public void deleteOlderThanForPackages(long timestamp, List<String> packages) {
@@ -842,11 +1048,12 @@ public class NotificationViewModel extends AndroidViewModel {
         int mode = filterProfileMode.getValue() != null ? filterProfileMode.getValue() : 0;
         if (mode == 0 && entity.userId != 0) return false;
         if (mode == 1 && entity.userId == 0) return false;
+        if (mode > 1 && entity.userId != mode) return false;
         if (!searchingMode) return true;
-        boolean appNameMatches = entity.appName != null && entity.appName.toLowerCase().contains(lowerQuery);
-        boolean titleMatches = entity.decryptedTitle != null && entity.decryptedTitle.toLowerCase().contains(lowerQuery);
-        boolean textMatches = entity.decryptedText != null && entity.decryptedText.toLowerCase().contains(lowerQuery);
-        boolean bigTextMatches = entity.decryptedBigText != null && entity.decryptedBigText.toLowerCase().contains(lowerQuery);
+        boolean appNameMatches = entity.appName != null && entity.appName.toLowerCase(java.util.Locale.getDefault()).contains(lowerQuery);
+        boolean titleMatches = entity.decryptedTitle != null && entity.decryptedTitle.toLowerCase(java.util.Locale.getDefault()).contains(lowerQuery);
+        boolean textMatches = entity.decryptedText != null && entity.decryptedText.toLowerCase(java.util.Locale.getDefault()).contains(lowerQuery);
+        boolean bigTextMatches = entity.decryptedBigText != null && entity.decryptedBigText.toLowerCase(java.util.Locale.getDefault()).contains(lowerQuery);
         return appNameMatches || titleMatches || textMatches || bigTextMatches;
     }
 

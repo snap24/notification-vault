@@ -201,22 +201,14 @@ public class DatabaseMigrationHelper {
                 net.zetetic.database.sqlcipher.SupportOpenHelperFactory factory =
                         new net.zetetic.database.sqlcipher.SupportOpenHelperFactory(passphrase);
 
-                encDb = Room.databaseBuilder(
+                androidx.room.RoomDatabase.Builder<AppDatabase> encBuilder = Room.databaseBuilder(
                         context.getApplicationContext(),
                         AppDatabase.class,
                         AppDatabase.DATABASE_NAME
                 )
-                .openHelperFactory(factory)
-                .addMigrations(
-                        AppDatabase.MIGRATION_1_8,
-                        AppDatabase.MIGRATION_7_8,
-                        AppDatabase.MIGRATION_8_9,
-                        AppDatabase.MIGRATION_9_10,
-                        AppDatabase.MIGRATION_10_11,
-                        AppDatabase.MIGRATION_11_12,
-                        AppDatabase.MIGRATION_12_13
-                )
-                .build();
+                .openHelperFactory(factory);
+                AppDatabase.addAllMigrations(encBuilder);
+                encDb = encBuilder.build();
 
                 // 5. Atomic Batch Insert inside single transaction (< 100ms)
                 final AppDatabase finalEncDb = encDb;

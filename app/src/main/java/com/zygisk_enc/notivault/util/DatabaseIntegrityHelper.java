@@ -56,9 +56,10 @@ public class DatabaseIntegrityHelper {
                 .setCancelable(false)
                 .create();
         dialog.setCanceledOnTouchOutside(false);
+        com.zygisk_enc.notivault.BaseActivity.markDialogNonCancelable(dialog);
 
         try {
-            dialog.show();
+            com.zygisk_enc.notivault.BaseActivity.showDialog(activity, dialog);
         } catch (Exception e) {
             isVerifying.set(false);
             if (onFinished != null) onFinished.run();
@@ -70,7 +71,18 @@ public class DatabaseIntegrityHelper {
             LegacyRecordConverter.ScanResult scanResult = null;
             try {
                 AppDatabase db = AppDatabase.getInstance(activity);
-                // Simple read validation to verify page decryption integrity
+                // Flush any pending WAL frames back into the encrypted main file before verifying pages
+                db.checkpointWal();
+
+                // Run SQLCipher HMAC page-level integrity verification (0 rows = all pages authenticated)
+                androidx.sqlite.db.SupportSQLiteDatabase sdb = db.getOpenHelper().getReadableDatabase();
+                try (android.database.Cursor c = sdb.query("PRAGMA cipher_integrity_check;", null)) {
+                    if (c != null && c.moveToFirst()) {
+                        ok = false;
+                    }
+                }
+
+                // Read validation + legacy record scan
                 db.notificationDao().getRecentNotificationsSync(10);
                 db.toastDao().getAllToastsSync();
                 scanResult = LegacyRecordConverter.scanLegacyRecords(activity, (current, total, percentage) -> {
@@ -80,6 +92,9 @@ public class DatabaseIntegrityHelper {
                         tvProgressText.setText(activity.getString(R.string.verify_dialog_progress, current, total, percentage));
                     });
                 });
+
+                // Truncate WAL cleanly after read scan so displayed disk usage stays accurate
+                db.checkpointWal();
             } catch (Exception e) {
                 ok = false;
                 e.printStackTrace();
@@ -97,39 +112,43 @@ public class DatabaseIntegrityHelper {
                     return;
                 }
 
+                final AtomicBoolean finishedCalled = new AtomicBoolean(false);
+                final Runnable notifyOnce = () -> {
+                    if (finishedCalled.compareAndSet(false, true) && onFinished != null) {
+                        onFinished.run();
+                    }
+                };
+
                 if (finalOk && finalScan != null && finalScan.unrecoverableCount > 0) {
-                    new MaterialAlertDialogBuilder(activity)
+                    com.zygisk_enc.notivault.BaseActivity.showDialog(activity, new MaterialAlertDialogBuilder(activity)
                             .setTitle(R.string.verify_unrecoverable_title)
                             .setMessage(activity.getString(R.string.verify_unrecoverable_message, finalScan.unrecoverableCount))
-                            .setPositiveButton(R.string.verify_action_keep, (d, w) ->
-                                    runManualOptimization(activity, LegacyRecordConverter.ACTION_PLACEHOLDER, onFinished))
-                            .setNeutralButton(R.string.verify_action_delete, (d, w) ->
-                                    runManualOptimization(activity, LegacyRecordConverter.ACTION_DELETE, onFinished))
-                            .setNegativeButton(R.string.cancel, (d, w) -> {
-                                if (onFinished != null) onFinished.run();
+                            .setPositiveButton(R.string.verify_action_keep, (d, w) -> {
+                                finishedCalled.set(true);
+                                runManualOptimization(activity, LegacyRecordConverter.ACTION_PLACEHOLDER, onFinished);
                             })
-                            .show();
+                            .setNeutralButton(R.string.verify_action_delete, (d, w) -> {
+                                finishedCalled.set(true);
+                                runManualOptimization(activity, LegacyRecordConverter.ACTION_DELETE, onFinished);
+                            })
+                            .setNegativeButton(R.string.cancel, (d, w) -> notifyOnce.run())
+                            .setOnDismissListener(d -> notifyOnce.run()));
                 } else if (finalOk && finalScan != null && finalScan.recoverableCount > 0) {
-                    new MaterialAlertDialogBuilder(activity)
+                    com.zygisk_enc.notivault.BaseActivity.showDialog(activity, new MaterialAlertDialogBuilder(activity)
                             .setTitle(R.string.verify_recoverable_title)
                             .setMessage(activity.getString(R.string.verify_recoverable_message, finalScan.recoverableCount))
-                            .setPositiveButton(R.string.verify_action_optimize, (d, w) ->
-                                    runManualOptimization(activity, LegacyRecordConverter.ACTION_PLACEHOLDER, onFinished))
-                            .setNegativeButton(R.string.cancel, (d, w) -> {
-                                if (onFinished != null) onFinished.run();
+                            .setPositiveButton(R.string.verify_action_optimize, (d, w) -> {
+                                finishedCalled.set(true);
+                                runManualOptimization(activity, LegacyRecordConverter.ACTION_PLACEHOLDER, onFinished);
                             })
-                            .show();
+                            .setNegativeButton(R.string.cancel, (d, w) -> notifyOnce.run())
+                            .setOnDismissListener(d -> notifyOnce.run()));
                 } else {
-                    new MaterialAlertDialogBuilder(activity)
+                    com.zygisk_enc.notivault.BaseActivity.showDialog(activity, new MaterialAlertDialogBuilder(activity)
                             .setTitle(finalOk ? R.string.verify_success_title : R.string.verify_failed_title)
                             .setMessage(finalOk ? R.string.verify_success_message : R.string.verify_failed_message)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> {
-                                if (onFinished != null) onFinished.run();
-                            })
-                            .setOnDismissListener(d -> {
-                                if (onFinished != null) onFinished.run();
-                            })
-                            .show();
+                            .setPositiveButton(android.R.string.ok, (d, w) -> notifyOnce.run())
+                            .setOnDismissListener(d -> notifyOnce.run()));
                 }
             });
         });
@@ -150,9 +169,10 @@ public class DatabaseIntegrityHelper {
                 .setCancelable(false)
                 .create();
         dialog.setCanceledOnTouchOutside(false);
+        com.zygisk_enc.notivault.BaseActivity.markDialogNonCancelable(dialog);
 
         try {
-            dialog.show();
+            com.zygisk_enc.notivault.BaseActivity.showDialog(activity, dialog);
         } catch (Exception e) {
             if (onFinished != null) onFinished.run();
             return;

@@ -242,6 +242,7 @@ public class LegacyRecordConverter {
 
                 int cores = Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors()));
                 ExecutorService pool = Executors.newFixedThreadPool(cores);
+                try {
                 AtomicInteger processed = new AtomicInteger(0);
 
                 List<NotificationEntity> notifsToUpdate = java.util.Collections.synchronizedList(new ArrayList<>());
@@ -336,10 +337,33 @@ public class LegacyRecordConverter {
                         }
                     }
                     if (!notifsToDelete.isEmpty()) {
+                        java.util.List<String> deletedImagePaths = new ArrayList<>();
+                        for (NotificationEntity entity : notifsToDelete) {
+                            if (entity.imagePath != null && !entity.imagePath.trim().isEmpty()) {
+                                deletedImagePaths.add(entity.imagePath);
+                            }
+                        }
                         int batchSize = 100;
                         for (int i = 0; i < notifsToDelete.size(); i += batchSize) {
                             int end = Math.min(i + batchSize, notifsToDelete.size());
                             db.notificationDao().deleteAllEntities(notifsToDelete.subList(i, end));
+                        }
+                        if (!deletedImagePaths.isEmpty()) {
+                            java.io.File filesDir = context.getFilesDir();
+                            java.util.Set<String> stillReferenced = MediaStorageHelper
+                                    .collectRemainingMediaPaths(db.notificationDao(), filesDir);
+                            for (String raw : deletedImagePaths) {
+                                for (String token : raw.split("\\|")) {
+                                    String trimmed = token.trim();
+                                    if (trimmed.isEmpty()) continue;
+                                    java.io.File imgFile = MediaStorageHelper.resolveMediaFile(filesDir, trimmed);
+                                    if (!stillReferenced.contains(imgFile.getAbsolutePath()) && imgFile.exists()) {
+                                        try {
+                                            imgFile.delete();
+                                        } catch (Exception ignored) {}
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -413,8 +437,11 @@ public class LegacyRecordConverter {
                         }
                     }
                 }
+                } finally {
+                    pool.shutdown();
+                }
 
-                pool.shutdown();
+                db.checkpointWal();
 
                 // Successfully processed all records - mark completed flag
                 isConverting.set(false);

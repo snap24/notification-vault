@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="notivault_secure_keystore_prefs.xml" />
+    <exclude domain="sharedpref" path="notivault_fts_compaction_prefs.xml" />
+    <exclude domain="sharedpref" path="notivault_migration_prefs.xml" />
+    <exclude domain="sharedpref" path="notivault_icon_stamps.xml" />
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="." />
+</full-backup-content>

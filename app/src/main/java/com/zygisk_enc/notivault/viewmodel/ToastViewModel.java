@@ -10,9 +10,16 @@ import androidx.lifecycle.MediatorLiveData;
 import com.zygisk_enc.notivault.database.AppDatabase;
 import com.zygisk_enc.notivault.database.AppSummary;
 import com.zygisk_enc.notivault.database.ToastEntity;
+import com.zygisk_enc.notivault.repository.NotificationRepository;
 import com.zygisk_enc.notivault.util.EncryptionHelper;
+import com.zygisk_enc.notivault.util.MultiDateCalendarLogic;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class ToastViewModel extends AndroidViewModel {
 
@@ -20,6 +27,7 @@ public class ToastViewModel extends AndroidViewModel {
     public static final int PAGE_SIZE = 3000;
     private final MutableLiveData<Long> filterDateStart = new MutableLiveData<>(null);
     private final MutableLiveData<Long> filterDateEnd = new MutableLiveData<>(null);
+    private final MutableLiveData<List<Long>> filterSelectedDaysUtc = new MutableLiveData<>(null);
     private final MutableLiveData<String> filterPackage = new MutableLiveData<>(null);
     private final MutableLiveData<Integer> filterLimit = new MutableLiveData<>(PAGE_SIZE);
     private final MediatorLiveData<List<ToastEntity>> toasts = new MediatorLiveData<>();
@@ -30,20 +38,54 @@ public class ToastViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> scrollToTopEvent = new MutableLiveData<>(false);
 
     private volatile long currentRunToken = 0;
+    private long activeFilterGeneration = 0L;
+    private volatile long completedResultGeneration = 0L;
+    private boolean isUpdatingFilters = false;
 
     public ToastViewModel(@NonNull Application application) {
         super(application);
         database = AppDatabase.getInstance(application);
         appSummaries = database.toastDao().getToastAppSummaries();
 
-        toasts.addSource(filterDateStart, date -> { resetLimit(); updateSource(); });
-        toasts.addSource(filterDateEnd, date -> { resetLimit(); updateSource(); });
-        toasts.addSource(filterPackage, pkg -> { resetLimit(); updateSource(); });
+        toasts.addSource(filterDateStart, date -> {
+            if (!isUpdatingFilters) {
+                bumpFilterGeneration();
+                updateSource();
+            }
+        });
+        toasts.addSource(filterDateEnd, date -> {
+            if (!isUpdatingFilters) {
+                bumpFilterGeneration();
+                updateSource();
+            }
+        });
+        toasts.addSource(filterSelectedDaysUtc, days -> {
+            if (!isUpdatingFilters) {
+                bumpFilterGeneration();
+                updateSource();
+            }
+        });
+        toasts.addSource(filterPackage, pkg -> {
+            if (!isUpdatingFilters) {
+                bumpFilterGeneration();
+                updateSource();
+            }
+        });
         toasts.addSource(filterLimit, limit -> {
             if (!isResettingLimit) {
                 updateSource();
             }
         });
+    }
+
+    private void bumpFilterGeneration() {
+        activeFilterGeneration++;
+        lastRawList = null;
+        resetLimit();
+    }
+
+    public boolean isCurrentResultReady() {
+        return completedResultGeneration >= activeFilterGeneration;
     }
 
     private boolean isResettingLimit = false;
@@ -76,10 +118,19 @@ public class ToastViewModel extends AndroidViewModel {
         int limit = filterLimit.getValue() != null ? filterLimit.getValue() : PAGE_SIZE;
         Long dateStart = filterDateStart.getValue();
         Long dateEnd = filterDateEnd.getValue();
+        List<Long> selectedDays = filterSelectedDaysUtc.getValue();
+        boolean nonContiguous = selectedDays != null
+                && selectedDays.size() > 1
+                && selectedDays.size() <= 900
+                && !MultiDateCalendarLogic.isContiguousCalendarSpan(selectedDays);
+        int useDateList = nonContiguous ? 1 : 0;
+        List<String> dateKeyList = nonContiguous
+                ? MultiDateCalendarLogic.toLocalDateKeyList(selectedDays)
+                : Collections.singletonList("");
         String pkg = filterPackage.getValue();
         if (pkg != null && pkg.isEmpty()) pkg = null;
 
-        currentSource = database.toastDao().getFilteredToasts(limit, dateStart, dateEnd, pkg);
+        currentSource = database.toastDao().getFilteredToasts(limit, dateStart, dateEnd, useDateList, dateKeyList, pkg);
         toasts.addSource(currentSource, list -> filterAndDecrypt(list));
     }
 
@@ -108,13 +159,59 @@ public class ToastViewModel extends AndroidViewModel {
     }
 
     public void setDateFilter(Long start, Long end) {
+        isUpdatingFilters = true;
+        filterSelectedDaysUtc.setValue(null);
         filterDateStart.setValue(start);
         filterDateEnd.setValue(end);
+        isUpdatingFilters = false;
+        bumpFilterGeneration();
+        updateSource();
         requestScrollToTop();
     }
 
+    public void setMultiDateFilter(Collection<Long> daysUtc) {
+        if (daysUtc == null || daysUtc.isEmpty()) {
+            setDateFilter(null, null);
+            return;
+        }
+        TreeSet<Long> uniqueSorted = new TreeSet<>();
+        for (Long day : daysUtc) {
+            if (day != null) uniqueSorted.add(day);
+        }
+        if (uniqueSorted.isEmpty()) {
+            setDateFilter(null, null);
+            return;
+        }
+        long[] bounds = MultiDateCalendarLogic.getOuterLocalBounds(uniqueSorted);
+        if (bounds == null) {
+            setDateFilter(null, null);
+            return;
+        }
+        List<Long> newList = new ArrayList<>(uniqueSorted);
+        isUpdatingFilters = true;
+        filterDateStart.setValue(bounds[0]);
+        filterDateEnd.setValue(bounds[1]);
+        filterSelectedDaysUtc.setValue(newList);
+        isUpdatingFilters = false;
+        bumpFilterGeneration();
+        updateSource();
+        requestScrollToTop();
+    }
+
+    public LiveData<List<Long>> getFilterSelectedDaysUtc() {
+        return filterSelectedDaysUtc;
+    }
+
+    public LiveData<Long> getFilterDateStart() {
+        return filterDateStart;
+    }
+
     public void setFilterPackage(String packageName) {
+        isUpdatingFilters = true;
         filterPackage.setValue(packageName);
+        isUpdatingFilters = false;
+        bumpFilterGeneration();
+        updateSource();
         requestScrollToTop();
     }
 
@@ -127,10 +224,14 @@ public class ToastViewModel extends AndroidViewModel {
     }
 
     public void resetAllFilters() {
+        isUpdatingFilters = true;
         filterDateStart.setValue(null);
         filterDateEnd.setValue(null);
+        filterSelectedDaysUtc.setValue(null);
         filterPackage.setValue(null);
-        resetLimit();
+        isUpdatingFilters = false;
+        bumpFilterGeneration();
+        updateSource();
         requestScrollToTop();
     }
 
@@ -138,8 +239,10 @@ public class ToastViewModel extends AndroidViewModel {
 
     private void filterAndDecrypt(List<ToastEntity> list) {
         final long runToken = ++currentRunToken;
+        final long runGeneration = activeFilterGeneration;
 
         if (list == null) {
+            completedResultGeneration = runGeneration;
             toasts.setValue(null);
             lastRawList = null;
             loadProgress.setValue(-1);
@@ -158,6 +261,7 @@ public class ToastViewModel extends AndroidViewModel {
             final int total = list.size();
             if (total == 0) {
                 if (runToken == currentRunToken) {
+                    completedResultGeneration = runGeneration;
                     toasts.postValue(new ArrayList<>());
                     loadProgress.postValue(-1);
                     isLoading.postValue(false);
@@ -194,6 +298,7 @@ public class ToastViewModel extends AndroidViewModel {
             }
 
             if (runToken == currentRunToken) {
+                completedResultGeneration = runGeneration;
                 toasts.postValue(result);
                 loadProgress.postValue(100);
                 loadProgress.postValue(-1);
@@ -210,6 +315,53 @@ public class ToastViewModel extends AndroidViewModel {
         com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
             database.toastDao().deleteAll();
             database.checkpointAndVacuum();
+        });
+    }
+
+    public void deleteByDays(Collection<Long> daysUtc) {
+        if (daysUtc == null || daysUtc.isEmpty()) return;
+        final List<long[]> ranges = new ArrayList<>(daysUtc.size());
+        for (Long dayUtc : daysUtc) {
+            if (dayUtc == null) continue;
+            ranges.add(MultiDateCalendarLogic.utcDayToLocalBounds(dayUtc));
+        }
+        if (ranges.isEmpty()) return;
+
+        ++currentRunToken;
+        lastRawList = null;
+        loadProgress.postValue(0);
+        com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            try {
+                loadProgress.postValue(25);
+                database.runInTransaction(() -> {
+                    for (long[] range : ranges) {
+                        database.toastDao().deleteByDateRange(range[0], range[1]);
+                    }
+                });
+                loadProgress.postValue(75);
+                database.checkpointAndVacuum();
+                loadProgress.postValue(100);
+            } finally {
+                loadProgress.postValue(-1);
+            }
+        });
+    }
+
+    public void getLoggedLocalDatesBetween(
+            long startTimestamp,
+            long endTimestamp,
+            NotificationRepository.LoggedDatesCallback callback) {
+        com.zygisk_enc.notivault.util.AppExecutor.execute(() -> {
+            Set<String> result = new HashSet<>();
+            try {
+                List<String> raw = database.toastDao().getLoggedLocalDatesBetweenSync(startTimestamp, endTimestamp);
+                if (raw != null) {
+                    result.addAll(raw);
+                }
+            } catch (Exception ignored) {}
+            if (callback != null) {
+                callback.onDatesLoaded(result);
+            }
         });
     }
 
