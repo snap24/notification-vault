@@ -15,11 +15,7 @@
         android:layout_marginBottom="10dp"
         app:startIconDrawable="@drawable/ic_search"
         app:endIconMode="clear_text"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-        app:boxCornerRadiusTopStart="28dp"
-        app:boxCornerRadiusTopEnd="28dp"
-        app:boxCornerRadiusBottomStart="28dp"
-        app:boxCornerRadiusBottomEnd="28dp">
+        style="@style/Widget.NotiVault.Glass.SearchInput">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/et_search_apps"
@@ -34,14 +30,11 @@
 
     <!-- Toggle All Row Container Card -->
     <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.NotiVault.Glass.Card.Compact"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+        app:cardCornerRadius="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"

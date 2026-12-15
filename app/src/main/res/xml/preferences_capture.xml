@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory>
+
+        <SwitchPreferenceCompat
+            app:key="capture_enabled"
+            app:title="@string/pref_capture_enabled_title"
+            app:summary="@string/pref_capture_enabled_summary"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="media_capture_enabled"
+            app:title="@string/pref_media_capture_enabled_title"
+            app:summary="@string/pref_media_capture_enabled_summary_on"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="capture_extended_metadata"
+            app:title="@string/pref_extended_metadata_title"
+            app:summary="@string/pref_extended_metadata_summary"
+            app:defaultValue="false"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="qs_tile_enabled"
+            app:title="@string/pref_qs_tile_title"
+            app:summary="@string/pref_qs_tile_summary"
+            app:defaultValue="false"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="quick_access_notification_enabled"
+            app:title="@string/pref_quick_access_notification_title"
+            app:summary="@string/pref_quick_access_notification_summary"
+            app:defaultValue="false"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

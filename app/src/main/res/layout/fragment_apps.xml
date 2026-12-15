@@ -1,41 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:paddingTop="0dp"
     android:paddingHorizontal="16dp">
 
-    <!-- Batch Selection Bar (shown in multi-select mode) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/layout_batch_actions"
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_apps"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="2dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-        android:visibility="gone">
+        android:background="@android:color/transparent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
+
+        <!-- Batch Selection Pill Bar (shown in multi-select mode) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/layout_batch_actions"
+            style="@style/Widget.NotiVault.Glass.Card.Elevated"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            app:cardCornerRadius="26dp"
+            app:layout_scrollFlags="scroll|enterAlways"
+            android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingStart="8dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="8dp"
             android:paddingVertical="6dp">
 
             <!-- Cancel / Exit Selection Button -->
             <ImageButton
                 android:id="@+id/btn_cancel_selection"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_button_circle_ripple"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_glass_pill_ripple"
                 android:src="@drawable/ic_close"
                 android:contentDescription="@string/desc_cancel_selection"
                 app:tint="?attr/colorOnSurfaceVariant" />
@@ -44,37 +53,39 @@
             <com.google.android.material.checkbox.MaterialCheckBox
                 android:id="@+id/cb_select_all"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:layout_marginStart="4dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:text="@string/select_all"
                 android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
                 android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold"
+                android:maxLines="1"
                 app:useMaterialThemeColors="true" />
 
             <!-- Selected Count Pill Badge -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_selected_count"
                 android:layout_width="wrap_content"
-                android:layout_height="24dp"
+                android:layout_height="26dp"
                 android:layout_marginStart="6dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="13dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp"
-                app:cardBackgroundColor="?attr/colorSecondaryContainer">
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/glassStroke"
+                app:cardBackgroundColor="?attr/glassPillFill">
 
                 <TextView
                     android:id="@+id/tv_selected_count"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:paddingHorizontal="8dp"
+                    android:paddingHorizontal="9dp"
                     android:text="@string/selected_count_format"
                     android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnSecondaryContainer"
-                    android:textStyle="bold" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textStyle="bold"
+                    android:maxLines="1" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -84,27 +95,21 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Delete Selected Action Button -->
+            <!-- Delete Selected Glass Pill Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_delete_selected"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:text="@string/delete"
                 android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
                 android:textStyle="bold"
-                android:textColor="?attr/colorOnErrorContainer"
-                app:backgroundTint="?attr/colorErrorContainer"
-                app:icon="@drawable/ic_trash_bin"
-                app:iconSize="16dp"
-                app:iconTint="?attr/colorOnErrorContainer"
-                app:iconPadding="4dp"
-                app:iconGravity="textStart"
-                app:cornerRadius="18dp"
-                app:elevation="0dp"
+                android:textColor="?attr/colorPrimary"
+                app:cornerRadius="24dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:minWidth="0dp"
                 android:paddingHorizontal="14dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
+                style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
         </LinearLayout>
 
@@ -114,7 +119,8 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp">
+        android:layout_marginBottom="4dp"
+        app:layout_scrollFlags="scroll|enterAlways">
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_search_apps"
@@ -123,11 +129,7 @@
             app:hintEnabled="false"
             app:startIconDrawable="@drawable/ic_search"
             app:endIconMode="clear_text"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            app:boxCornerRadiusTopStart="24dp"
-            app:boxCornerRadiusTopEnd="24dp"
-            app:boxCornerRadiusBottomStart="24dp"
-            app:boxCornerRadiusBottomEnd="24dp">
+            style="@style/Widget.NotiVault.Glass.SearchInput">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/et_search_apps"
@@ -154,8 +156,8 @@
             app:cardCornerRadius="13dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:cardBackgroundColor="?attr/colorSecondaryContainer">
+            app:strokeColor="?attr/glassStrokeStrong"
+            app:cardBackgroundColor="?attr/glassPillFill">
 
             <TextView
                 android:id="@+id/tv_total_notifications_badge"
@@ -163,103 +165,111 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:paddingHorizontal="10dp"
-                android:text="0 alerts"
+                android:text="@string/zero_alerts"
                 android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textColor="?attr/colorPrimary"
                 android:textStyle="bold" />
 
         </com.google.android.material.card.MaterialCardView>
 
     </FrameLayout>
 
-    <!-- Sorting Filter Chips & Delete Action Button Row -->
-    <LinearLayout
+    <!-- Sorting Filter Chips & Action Buttons Row -->
+    <com.zygisk_enc.notivault.view.NestedScrollableHost
         android:id="@+id/layout_sort_and_action"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="8dp"
+        app:layout_scrollFlags="scroll|enterAlways">
 
         <HorizontalScrollView
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:scrollbars="none">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chip_group_sort"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:singleSelection="true"
-                app:selectionRequired="true"
-                app:singleLine="true">
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
+                <!-- Media Browser & Cleanup Trigger Chip (first position) -->
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_sort_volume"
+                    android:id="@+id/btn_open_media"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/sort_most_alerts"
-                    app:chipCornerRadius="12dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/action_media"
+                    app:chipCornerRadius="20dp"
+                    app:chipBackgroundColor="?attr/glassPillFill"
                     app:chipStrokeWidth="1dp"
-                    app:chipStrokeColor="?attr/colorOutlineVariant"
-                    style="@style/Widget.Material3.Chip.Filter" />
+                    app:chipStrokeColor="?attr/glassStroke"
+                    app:rippleColor="?attr/glassRipple"
+                    app:elevation="0dp"
+                    style="@style/Widget.Material3.Chip.Assist" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_sort_name"
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_sort"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/sort_name_az"
-                    android:checked="true"
-                    app:chipCornerRadius="12dp"
-                    app:chipStrokeWidth="1dp"
-                    app:chipStrokeColor="?attr/colorOutlineVariant"
-                    style="@style/Widget.Material3.Chip.Filter" />
+                    app:singleSelection="true"
+                    app:selectionRequired="true"
+                    app:singleLine="true">
 
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_sort_volume"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sort_most_alerts"
+                        app:checkedIconVisible="false"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_sort_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sort_name_az"
+                        android:checked="true"
+                        app:checkedIconVisible="false"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_sort_least"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sort_least_alerts"
+                        app:checkedIconVisible="false"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter" />
+
+                </com.google.android.material.chip.ChipGroup>
+
+                <!-- Delete Trigger Chip (scrolls horizontally with sort chips) -->
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_sort_least"
+                    android:id="@+id/btn_trigger_delete_apps"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/sort_least_alerts"
-                    app:chipCornerRadius="12dp"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/delete"
+                    app:chipCornerRadius="20dp"
+                    app:chipBackgroundColor="?attr/glassPillFill"
                     app:chipStrokeWidth="1dp"
-                    app:chipStrokeColor="?attr/colorOutlineVariant"
-                    style="@style/Widget.Material3.Chip.Filter" />
+                    app:chipStrokeColor="?attr/glassStroke"
+                    app:rippleColor="?attr/glassRipple"
+                    app:elevation="0dp"
+                    style="@style/Widget.Material3.Chip.Assist" />
 
-            </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
 
         </HorizontalScrollView>
 
-        <!-- Delete Trigger Button (Styled with neutral theme / grey to match chips) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_trigger_delete_apps"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginStart="8dp"
-            android:text="@string/delete"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            app:backgroundTint="?attr/colorSurfaceContainerLow"
-            app:icon="@drawable/ic_trash_bin"
-            app:iconSize="14dp"
-            app:iconTint="?attr/colorOnSurfaceVariant"
-            app:iconPadding="4dp"
-            app:iconGravity="textStart"
-            app:cornerRadius="12dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            android:paddingHorizontal="10dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            app:elevation="0dp"
-            style="@style/Widget.Material3.Button.TonalButton" />
+    </com.zygisk_enc.notivault.view.NestedScrollableHost>
 
-    </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_view"
@@ -277,13 +287,17 @@
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="32dp"
+            android:paddingBottom="76dp"
             android:visibility="gone">
 
-            <FrameLayout
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:background="@drawable/bg_button_circle_ripple"
-                android:backgroundTint="?attr/colorSurfaceContainerHigh"
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                app:cardCornerRadius="42dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/glassSurface"
+                app:strokeColor="?attr/glassStroke"
+                app:strokeWidth="1dp"
                 android:layout_marginBottom="16dp">
 
                 <ImageView
@@ -294,7 +308,7 @@
                     app:tint="?attr/colorPrimary"
                     android:importantForAccessibility="no" />
 
-            </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -317,4 +331,4 @@
 
     </FrameLayout>
 
-</LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

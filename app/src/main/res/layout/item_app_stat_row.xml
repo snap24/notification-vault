@@ -3,11 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginVertical="4dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:paddingVertical="10dp"
-    android:paddingHorizontal="4dp"
-    android:background="?attr/selectableItemBackground">
+    android:paddingHorizontal="10dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:background="@drawable/bg_glass_surface_low">
 
     <!-- Rank Badge -->
     <TextView
@@ -19,7 +23,7 @@
         android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
         android:textColor="?attr/colorPrimary"
         android:textStyle="bold"
-        android:background="@drawable/bg_widget_pill"
+        android:background="@drawable/bg_glass_pill_tonal"
         android:layout_marginEnd="10dp" />
 
     <!-- App Icon -->
@@ -83,7 +87,7 @@
                 app:trackCornerRadius="4dp"
                 app:trackThickness="6dp"
                 app:indicatorColor="?attr/colorPrimary"
-                app:trackColor="?attr/colorSurfaceContainerHigh" />
+                app:trackColor="?attr/glassSurfaceLow" />
 
             <TextView
                 android:id="@+id/tv_app_percentage"

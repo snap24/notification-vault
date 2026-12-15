@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>从不</item>
-        <item>7天后</item>
-        <item>15天后</item>
-        <item>30天后</item>
-        <item>90天后</item>
-        <item>自定义…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>所有应用（全局）</item>
-        <item>特定应用（按应用）</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>跟随系统</item>
@@ -65,4 +53,8 @@
         <item>每月（30天）</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>标题、正文与照片</item>
+        <item>仅正文与照片（保留标题）</item>
+    </string-array>
 </resources>

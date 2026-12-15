@@ -11,7 +11,7 @@
         android:id="@+id/tv_date_header"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_widget_pill"
+        android:background="@drawable/bg_glass_pill"
         android:paddingHorizontal="12dp"
         android:paddingVertical="4dp"
         android:text="Today"
@@ -23,6 +23,6 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginStart="10dp"
-        android:background="?attr/colorOutlineVariant" />
+        android:background="?attr/glassStroke" />
 
 </LinearLayout>

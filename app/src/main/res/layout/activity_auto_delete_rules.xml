@@ -1,104 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_glass_backdrop"
     android:fitsSystemWindows="true"
-    android:background="?attr/colorSurface">
+    android:orientation="vertical">
 
-    <!-- Collapsible App Bar Header -->
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/app_bar_auto_delete"
+    <!-- Compact Top Bar with Global Retention Pill -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar_auto_delete"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
-        android:fitsSystemWindows="true"
-        app:elevation="0dp">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@android:color/transparent"
+        app:contentInsetStartWithNavigation="0dp"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationIconTint="?attr/colorOnSurface">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar_auto_delete"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
-            app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="?attr/colorOnSurface"
-            app:title="@string/dialog_unified_auto_delete_title"
-            app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge">
-
-            <!-- Global Retention Button placed on the right side of header -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_change_global_rule"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_gravity="end|center_vertical"
-                android:layout_marginEnd="14dp"
-                android:text="7 Days ▾"
-                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                android:textStyle="bold"
-                app:cornerRadius="18dp"
-                android:paddingHorizontal="12dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
-
-        </com.google.android.material.appbar.MaterialToolbar>
-
-        <!-- Collapsible Controls Container (Slides up on scroll down, quick returns on scroll up) -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="4dp"
-            app:layout_scrollFlags="scroll|enterAlways">
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="14dp">
 
-            <!-- 1. Search Box with Integrated App Count Pill Badge -->
+            <TextView
+                android:id="@+id/tv_toolbar_auto_delete_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/dialog_unified_auto_delete_title"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_change_global_rule"
+                style="@style/Widget.NotiVault.Glass.Button.Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="24dp"
+                tools:text="Global: 7d" />
+        </LinearLayout>
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <!-- Full-Height Collapsible Content Container -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="14dp">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/app_bar_auto_delete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
+
+            <!-- Search Input with Live App Count Pill Badge -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp">
+                android:layout_marginHorizontal="2dp"
+                android:layout_marginBottom="6dp"
+                app:layout_scrollFlags="scroll|enterAlways">
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_search_apps"
+                    style="@style/Widget.NotiVault.Glass.SearchInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:hintEnabled="false"
-                    app:startIconDrawable="@drawable/ic_search"
                     app:endIconMode="clear_text"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    app:boxCornerRadiusTopStart="24dp"
-                    app:boxCornerRadiusTopEnd="24dp"
-                    app:boxCornerRadiusBottomStart="24dp"
-                    app:boxCornerRadiusBottomEnd="24dp">
+                    app:hintEnabled="false"
+                    app:startIconDrawable="@drawable/ic_search">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/et_search_apps"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/search_apps_hint"
-                        android:inputType="text"
                         android:imeOptions="actionSearch"
-                        android:singleLine="true"
+                        android:inputType="text"
                         android:maxLines="1"
                         android:paddingStart="48dp"
-                        android:paddingEnd="90dp"
-                        android:paddingVertical="10dp" />
-
+                        android:paddingEnd="92dp"
+                        android:paddingVertical="10dp"
+                        android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Live Apps Count Pill Badge -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_apps_count"
                     android:layout_width="wrap_content"
                     android:layout_height="26dp"
                     android:layout_gravity="end|center_vertical"
                     android:layout_marginEnd="12dp"
+                    app:cardBackgroundColor="?attr/glassPillFill"
                     app:cardCornerRadius="13dp"
                     app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSecondaryContainer">
+                    app:strokeColor="?attr/glassStrokeStrong"
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tv_apps_count_badge"
@@ -106,132 +125,123 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
-                        android:text="0 apps"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnSecondaryContainer"
-                        android:textStyle="bold" />
-
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold"
+                        tools:text="42 apps" />
                 </com.google.android.material.card.MaterialCardView>
-
             </FrameLayout>
 
-            <!-- 2. Category Filter Chips -->
+            <!-- Category Filter Chips (no check icons) -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:scrollbars="none">
+                android:layout_marginHorizontal="2dp"
+                android:layout_marginBottom="6dp"
+                android:scrollbars="none"
+                app:layout_scrollFlags="scroll|enterAlways">
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chip_group_filters"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:singleSelection="true"
                     app:selectionRequired="true"
-                    app:singleLine="true">
+                    app:singleLine="true"
+                    app:singleSelection="true">
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_user"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/filter_user_apps"
                         android:checked="true"
-                        app:chipCornerRadius="10dp"
-                        style="@style/Widget.Material3.Chip.Filter" />
+                        android:text="@string/filter_user_apps"
+                        app:checkedIconVisible="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_customized"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/filter_customized"
-                        app:chipCornerRadius="10dp"
-                        style="@style/Widget.Material3.Chip.Filter" />
+                        app:checkedIconVisible="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_system"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/filter_system_apps"
-                        app:chipCornerRadius="10dp"
-                        style="@style/Widget.Material3.Chip.Filter" />
+                        app:checkedIconVisible="false" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_work"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_work_apps"
+                        android:visibility="gone"
+                        app:checkedIconVisible="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_all"
+                        style="@style/Widget.NotiVault.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/show_all"
-                        app:chipCornerRadius="10dp"
-                        style="@style/Widget.Material3.Chip.Filter" />
-
+                        app:checkedIconVisible="false" />
                 </com.google.android.material.chip.ChipGroup>
-
             </HorizontalScrollView>
+        </com.google.android.material.appbar.AppBarLayout>
 
-        </LinearLayout>
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <!-- Main Content Area with Full Screen Recycler -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <!-- Apps RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_apps_list"
+        <!-- Full-Screen App List -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingTop="2dp"
-            android:paddingBottom="32dp"
-            android:overScrollMode="never" />
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- Loading State -->
-        <LinearLayout
-            android:id="@+id/layout_loading"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="visible">
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_apps_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingTop="2dp"
+                android:paddingBottom="24dp"
+                tools:listitem="@layout/item_unified_auto_delete_app" />
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:indeterminate="true"
-                app:indicatorSize="40dp"
-                app:trackThickness="4dp"
-                app:indicatorColor="?attr/colorPrimary" />
+            <LinearLayout
+                android:id="@+id/layout_loading"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:visibility="visible">
 
-        </LinearLayout>
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:indeterminate="true" />
+            </LinearLayout>
 
-        <!-- Empty State -->
-        <LinearLayout
-            android:id="@+id/layout_empty_state"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
+            <LinearLayout
+                android:id="@+id/layout_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="32dp"
+                android:visibility="gone">
 
-            <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:src="@drawable/ic_apps"
-                app:tint="?attr/colorOutline"
-                android:importantForAccessibility="no"
-                android:layout_marginBottom="16dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/no_apps_found"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                android:textColor="?attr/colorOnSurface" />
-
-        </LinearLayout>
-
-    </FrameLayout>
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/no_apps_found"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+        </FrameLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

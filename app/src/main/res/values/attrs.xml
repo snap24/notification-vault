@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Glass Design Tokens -->
+
+    <!-- Ambient Backdrop Gradient & Glow Orbs -->
+    <attr name="glassBackdropBase" format="color" />
+    <attr name="glassBackdropGlowTop" format="color" />
+    <attr name="glassBackdropGlowMid" format="color" />
+    <attr name="glassBackdropGlowBottom" format="color" />
+    <attr name="glassOrbPrimary" format="color" />
+    <attr name="glassOrbSecondary" format="color" />
+
+    <!-- Layered Translucent Glass Surfaces -->
+    <attr name="glassSurfaceLow" format="color" />
+    <attr name="glassSurface" format="color" />
+    <attr name="glassSurfaceHigh" format="color" />
+    <attr name="glassSurfaceElevated" format="color" />
+    <attr name="glassSurfaceTonal" format="color" />
+    <attr name="glassNavDock" format="color" />
+
+    <!-- Glass Hairline Strokes & Specular Highlights -->
+    <attr name="glassStroke" format="color" />
+    <attr name="glassStrokeStrong" format="color" />
+    <attr name="glassStrokeTonal" format="color" />
+    <attr name="glassHighlightTop" format="color" />
+    <attr name="glassInnerShadow" format="color" />
+
+    <!-- Interactive Pills, Inputs & Feedback -->
+    <attr name="glassPillFill" format="color" />
+    <attr name="glassInputFill" format="color" />
+    <attr name="glassRipple" format="color" />
+    <attr name="glassScrim" format="color" />
+</resources>

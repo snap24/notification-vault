@@ -4,7 +4,7 @@
     android:id="@+id/layout_privacy_blur_overlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3121212"
+    android:background="?attr/glassScrim"
     android:clickable="true"
     android:focusable="true"
     android:elevation="90dp"
@@ -14,12 +14,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:background="@drawable/bg_glass_dialog"
         android:gravity="center"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingHorizontal="28dp"
+        android:paddingVertical="22dp">
 
         <ImageView
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:src="@drawable/ic_lock"
             app:tint="?attr/colorPrimary"
             android:importantForAccessibility="no" />
@@ -30,7 +33,8 @@
             android:text="@string/app_name"
             android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
             android:textColor="?attr/colorOnSurface"
-            android:layout_marginTop="12dp" />
+            android:textStyle="bold"
+            android:layout_marginTop="10dp" />
 
     </LinearLayout>
 

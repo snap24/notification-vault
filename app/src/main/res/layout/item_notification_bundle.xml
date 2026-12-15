@@ -3,15 +3,12 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/card_bundle"
+    style="@style/Widget.NotiVault.Glass.Card.Elevated"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginVertical="4dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    android:foreground="?attr/selectableItemBackground">
+    app:cardCornerRadius="18dp"
+    app:strokeColor="?attr/glassStrokeTonal">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -69,23 +66,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_widget_pill"
-                        android:backgroundTint="?attr/colorTertiaryContainer"
-                        android:paddingHorizontal="5dp"
+                        android:background="@drawable/bg_glass_pill_tonal"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:text="@string/badge_work"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnTertiaryContainer"
+                        android:textColor="?attr/colorPrimary"
                         android:textStyle="bold"
                         android:visibility="gone" />
 
-                    <!-- Bundle Tag Badge beside Time (Material 3 Rounded Box - Amber Text) -->
+                    <!-- Bundle Tag Badge beside Time -->
                     <TextView
                         android:id="@+id/tv_bundle_tag"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_bundle_tag_box"
+                        android:background="@drawable/bg_glass_pill"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"

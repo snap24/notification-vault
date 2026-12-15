@@ -6,12 +6,19 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
+    <!-- Backdrop source container sampled in real time for the frosted bottom dock -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/main_backdrop_source"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_glass_backdrop">
+
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true"
-        android:background="?attr/colorSurface"
+        android:background="@android:color/transparent"
         app:liftOnScroll="false"
         app:elevation="0dp">
 
@@ -19,10 +26,10 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
+            android:background="@android:color/transparent"
             app:elevation="0dp"
             app:title="@string/app_name"
-            app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge">
+            app:titleTextAppearance="@style/TextAppearance.NotiVault.PageTitle">
 
             <LinearLayout
                 android:id="@+id/layout_toolbar_pills"
@@ -66,8 +73,8 @@
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                    app:strokeColor="?attr/glassStrokeTonal"
+                    app:cardBackgroundColor="?attr/glassSurfaceTonal"
                     android:visibility="gone">
 
                     <LinearLayout
@@ -83,7 +90,7 @@
                             android:layout_height="wrap_content"
                             android:text="0 found"
                             android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                            android:textColor="?attr/colorOnSecondaryContainer"
+                            android:textColor="?attr/colorPrimary"
                             android:textStyle="bold" />
 
                     </LinearLayout>
@@ -94,36 +101,60 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_toolbar_widgets"
+                style="@style/Widget.NotiVault.Glass.Button.Pill"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="30dp"
                 android:layout_gravity="start|center_vertical"
                 android:layout_marginStart="8dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:minHeight="0dp"
                 android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="0dp"
                 android:text="@string/widgets_button"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:cornerRadius="24dp"
                 app:icon="@drawable/ic_widgets"
-                app:iconSize="14dp"
                 app:iconPadding="4dp"
-                app:cornerRadius="16dp"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:visibility="gone" />
+                app:iconSize="14dp"
+                app:iconTint="?attr/colorPrimary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_view_source"
+                style="@style/Widget.NotiVault.Glass.Button.Pill"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="14dp"
+                android:contentDescription="@string/source"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:tooltipText="@string/source"
+                app:cornerRadius="15dp"
+                app:icon="@drawable/ic_github"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="18dp"
+                app:iconTint="?attr/colorPrimary" />
+
+            <!-- Borderless animated Buy Me a Coffee button (Settings-only, liquid-animated) -->
+            <com.zygisk_enc.notivault.view.CoffeeSupportView
+                android:id="@+id/btn_buy_me_coffee"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginEnd="16dp"
-                android:text="@string/source"
-                style="@style/Widget.Material3.Button.TextButton"
-                app:icon="@drawable/ic_code"
-                app:iconPadding="4dp"
-                app:iconTint="?attr/colorPrimary"
-                android:textColor="?attr/colorPrimary" />
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@string/buy_me_a_coffee"
+                android:tooltipText="@string/buy_me_a_coffee"
+                android:visibility="gone" />
 
             <!-- Scrolling Feed Date Pill Badge (Visible on the left side of Source button when search box is scrolled away) -->
             <com.google.android.material.card.MaterialCardView
@@ -135,8 +166,8 @@
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                app:strokeColor="?attr/glassStrokeStrong"
+                app:cardBackgroundColor="?attr/glassPillFill"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -146,21 +177,13 @@
                     android:gravity="center_vertical"
                     android:paddingHorizontal="10dp">
 
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_calendar"
-                        app:tint="?attr/colorOnSecondaryContainer"
-                        android:importantForAccessibility="no" />
-
                     <TextView
                         android:id="@+id/tv_toolbar_scroll_date"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
                         android:text="Today"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnSecondaryContainer"
+                        android:textColor="?attr/colorPrimary"
                         android:textStyle="bold" />
 
                 </LinearLayout>
@@ -177,7 +200,7 @@
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorTertiary"
+                app:strokeColor="?attr/glassStrokeTonal"
                 app:cardBackgroundColor="?attr/colorTertiaryContainer"
                 android:visibility="gone">
 
@@ -189,12 +212,15 @@
                     android:paddingHorizontal="10dp">
 
                     <ImageView
+                        android:id="@+id/iv_toolbar_profile_icon"
                         android:layout_width="14dp"
                         android:layout_height="14dp"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_work_bag"
                         app:tint="?attr/colorOnTertiaryContainer" />
 
                     <TextView
+                        android:id="@+id/tv_toolbar_profile_tag"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
@@ -211,55 +237,105 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/nav_host_fragment"
-        android:name="androidx.navigation.fragment.NavHostFragment"
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/view_pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:defaultNavHost="true"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        app:navGraph="@navigation/nav_graph" />
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <com.google.android.material.card.MaterialCardView
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
         android:id="@+id/bottom_navigation_card"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginHorizontal="52dp"
+        android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="12dp"
-        app:cardCornerRadius="100dp"
-        app:cardElevation="10dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/bottom_navigation"
-            android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:minHeight="58dp"
-            android:background="@android:color/transparent"
-            android:paddingVertical="2dp"
-            android:paddingHorizontal="4dp"
-            app:elevation="0dp"
-            app:itemPaddingTop="4dp"
-            app:itemPaddingBottom="4dp"
-            app:paddingBottomSystemWindowInsets="false"
-            app:paddingTopSystemWindowInsets="false"
-            app:paddingLeftSystemWindowInsets="false"
-            app:paddingRightSystemWindowInsets="false"
-            app:labelVisibilityMode="labeled"
-            app:menu="@menu/bottom_nav_menu"
-            style="@style/Widget.Material3.BottomNavigationView" />
+        <FrameLayout
+            android:id="@+id/pill_nav_container"
+            android:layout_width="236dp"
+            android:layout_height="54dp"
+            android:clipChildren="true">
 
-    </com.google.android.material.card.MaterialCardView>
+            <com.zygisk_enc.notivault.view.FrostedGlassBackdropView
+                android:id="@+id/dock_frosted_backdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.zygisk_enc.notivault.view.FlowingGlassNavBar
+                android:id="@+id/flowing_nav_bar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/btn_profile_switch_orb"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/nav_switch"
+            android:visibility="gone">
+
+            <com.zygisk_enc.notivault.view.FrostedGlassBackdropView
+                android:id="@+id/orb_frosted_backdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <ImageView
+                android:id="@+id/iv_profile_switch_orb"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_profile_switch"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:id="@+id/layout_orb_dots"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone"
+                android:importantForAccessibility="noHideDescendants">
+
+                <ImageView
+                    android:id="@+id/dot_orb_profile"
+                    android:layout_width="4dp"
+                    android:layout_height="4dp"
+                    android:src="@drawable/ic_circle_status"
+                    android:importantForAccessibility="no" />
+
+                <ImageView
+                    android:id="@+id/dot_orb_redact"
+                    android:layout_width="4dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="3dp"
+                    android:src="@drawable/ic_circle_status"
+                    android:importantForAccessibility="no" />
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+    </LinearLayout>
 
     <!-- Full-screen lock overlay -->
     <LinearLayout
         android:id="@+id/layout_lock_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?attr/colorSurface"
+        android:background="@drawable/bg_glass_backdrop"
         android:gravity="center"
         android:orientation="vertical"
         android:clickable="true"
@@ -291,6 +367,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_unlock"
+            style="@style/Widget.NotiVault.Glass.Button.Pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/unlock"

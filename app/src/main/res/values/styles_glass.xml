@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Glass Shape Overlays -->
+
+
+
+
+
+    <!-- MaterialCardView Glass Card Variants -->
+    <style name="Widget.NotiVault.Glass.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardBackgroundColor">?attr/glassSurface</item>
+        <item name="strokeColor">?attr/glassStroke</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">18dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="rippleColor">?attr/glassRipple</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Card.Compact" parent="Widget.NotiVault.Glass.Card">
+        <item name="cardCornerRadius">14dp</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Card.Elevated" parent="Widget.NotiVault.Glass.Card">
+        <item name="cardBackgroundColor">?attr/glassSurfaceHigh</item>
+        <item name="strokeColor">?attr/glassStrokeStrong</item>
+        <item name="cardCornerRadius">20dp</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Card.Tonal" parent="Widget.NotiVault.Glass.Card">
+        <item name="cardBackgroundColor">?attr/glassSurfaceTonal</item>
+        <item name="strokeColor">?attr/glassStrokeTonal</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Card.Low" parent="Widget.NotiVault.Glass.Card">
+        <item name="cardBackgroundColor">?attr/glassSurfaceLow</item>
+        <item name="cardCornerRadius">14dp</item>
+    </style>
+
+    <!-- Material 3 Glass Buttons -->
+    <style name="Widget.NotiVault.Glass.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">16dp</item>
+        <item name="backgroundTint">?attr/glassSurfaceTonal</item>
+        <item name="strokeColor">?attr/glassStrokeTonal</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">?attr/glassRipple</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">16dp</item>
+        <item name="backgroundTint">?attr/glassSurfaceLow</item>
+        <item name="strokeColor">?attr/glassStrokeStrong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">?attr/glassRipple</item>
+    </style>
+
+    <style name="Widget.NotiVault.Glass.Button.Pill" parent="Widget.NotiVault.Glass.Button.Tonal">
+        <item name="cornerRadius">24dp</item>
+    </style>
+
+    <!-- Material 3 Glass Filter Chip -->
+    <style name="Widget.NotiVault.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="chipCornerRadius">20dp</item>
+        <item name="chipBackgroundColor">@color/glass_chip_bg</item>
+        <item name="chipStrokeColor">@color/glass_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="rippleColor">?attr/glassRipple</item>
+    </style>
+
+    <!-- Material 3 Glass Assist Chip -->
+    <style name="Widget.NotiVault.Glass.Chip.Assist" parent="Widget.Material3.Chip.Assist">
+        <item name="chipCornerRadius">20dp</item>
+        <item name="chipBackgroundColor">@color/glass_chip_bg</item>
+        <item name="chipStrokeColor">@color/glass_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="rippleColor">?attr/glassRipple</item>
+    </style>
+
+    <!-- Material 3 Glass Bottom Navigation Indicator -->
+
+    <!-- Material 3 Glass Search TextInputLayout -->
+    <style name="Widget.NotiVault.Glass.SearchInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">?attr/glassInputFill</item>
+        <item name="boxStrokeColor">?attr/glassStrokeStrong</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="boxCornerRadiusTopStart">24dp</item>
+        <item name="boxCornerRadiusTopEnd">24dp</item>
+        <item name="boxCornerRadiusBottomStart">24dp</item>
+        <item name="boxCornerRadiusBottomEnd">24dp</item>
+    </style>
+
+    <!-- Main Page Header Title (Logs, Apps, Stats, Settings) -->
+    <style name="TextAppearance.NotiVault.PageTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/inter_semibold</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+</resources>

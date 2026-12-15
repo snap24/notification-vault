@@ -4,11 +4,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="6dp"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurface">
+    app:strokeColor="?attr/glassStrokeStrong"
+    app:cardBackgroundColor="?attr/glassSurfaceElevated">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -65,7 +65,7 @@
                 android:id="@+id/progress_bundle_decrypt"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 app:indicatorSize="20dp"
                 app:trackThickness="3.5dp"
                 app:trackCornerRadius="2dp"
@@ -75,6 +75,27 @@
                 android:max="100"
                 android:progress="0"
                 android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_bundle_toggle_visibility"
+                style="@style/Widget.NotiVault.Glass.Button.Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="0dp"
+                android:text="@string/action_view_bundle_content"
+                android:textSize="11.5sp"
+                android:visibility="gone"
+                app:cornerRadius="20dp"
+                app:icon="@drawable/ic_visibility"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="15dp" />
 
             <ImageButton
                 android:id="@+id/btn_bundle_close"
@@ -93,8 +114,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="8dp"
-            android:background="?attr/colorOutlineVariant"
-            android:alpha="0.4" />
+            android:background="?attr/glassStroke" />
 
         <!-- Skeleton Loading Container -->
         <LinearLayout
@@ -133,16 +153,12 @@
                 android:layout_weight="1"
                 android:text="@string/copy_all"
                 android:textSize="11.5sp"
-                android:paddingHorizontal="2dp"
+                android:paddingHorizontal="6dp"
                 android:paddingVertical="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                app:icon="@drawable/ic_copy"
-                app:iconSize="14dp"
-                app:iconGravity="textStart"
-                app:iconPadding="3dp"
-                app:cornerRadius="10dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
+                app:cornerRadius="24dp"
+                style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_bundle_star_all"
@@ -152,16 +168,12 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/desc_star"
                 android:textSize="11.5sp"
-                android:paddingHorizontal="2dp"
+                android:paddingHorizontal="6dp"
                 android:paddingVertical="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                app:icon="@drawable/ic_star_border"
-                app:iconSize="14dp"
-                app:iconGravity="textStart"
-                app:iconPadding="3dp"
-                app:cornerRadius="10dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
+                app:cornerRadius="24dp"
+                style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_bundle_open_app"
@@ -171,16 +183,12 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/open_app"
                 android:textSize="11.5sp"
-                android:paddingHorizontal="2dp"
+                android:paddingHorizontal="6dp"
                 android:paddingVertical="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                app:icon="@drawable/ic_open_in_new"
-                app:iconSize="14dp"
-                app:iconGravity="textStart"
-                app:iconPadding="3dp"
-                app:cornerRadius="10dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
+                app:cornerRadius="24dp"
+                style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_bundle_delete_all"
@@ -190,16 +198,12 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/delete_all"
                 android:textSize="11.5sp"
-                android:paddingHorizontal="2dp"
+                android:paddingHorizontal="6dp"
                 android:paddingVertical="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                app:icon="@drawable/ic_trash_bin"
-                app:iconSize="14dp"
-                app:iconGravity="textStart"
-                app:iconPadding="3dp"
-                app:cornerRadius="10dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
+                app:cornerRadius="24dp"
+                style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
         </LinearLayout>
 

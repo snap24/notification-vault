@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base diagonal ambient canvas -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:centerColor="?attr/glassBackdropGlowMid"
+                android:endColor="?attr/glassBackdropGlowBottom"
+                android:startColor="?attr/glassBackdropGlowTop"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Soft top-right ambient theme orb -->
+    <item
+        android:width="360dp"
+        android:height="360dp"
+        android:gravity="top|right"
+        android:right="-100dp"
+        android:top="-100dp">
+        <shape android:shape="oval">
+            <gradient
+                android:centerX="0.5"
+                android:centerY="0.5"
+                android:endColor="#00FFFFFF"
+                android:gradientRadius="180dp"
+                android:startColor="?attr/glassOrbPrimary"
+                android:type="radial" />
+        </shape>
+    </item>
+
+    <!-- Soft bottom-left secondary ambient orb -->
+    <item
+        android:width="380dp"
+        android:height="380dp"
+        android:bottom="-110dp"
+        android:gravity="bottom|left"
+        android:left="-110dp">
+        <shape android:shape="oval">
+            <gradient
+                android:centerX="0.5"
+                android:centerY="0.5"
+                android:endColor="#00FFFFFF"
+                android:gradientRadius="190dp"
+                android:startColor="?attr/glassOrbSecondary"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

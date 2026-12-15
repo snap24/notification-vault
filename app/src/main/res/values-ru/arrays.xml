@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>Никогда</item>
-        <item>Через 7 дней</item>
-        <item>Через 15 дней</item>
-        <item>Через 30 дней</item>
-        <item>Через 90 дней</item>
-        <item>Вручную…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>Все приложения (Глобально)</item>
-        <item>Выбранные приложения (По приложению)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>Системный по умолчанию</item>
@@ -65,4 +53,8 @@
         <item>Ежемесячно (30 дней)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>Заголовки, текст и фото</item>
+        <item>Только текст и фото (оставить заголовки)</item>
+    </string-array>
 </resources>

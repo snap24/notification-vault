@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_metadata_chips"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/rule_metadata_quick_insert"
+        android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:layout_marginBottom="6dp" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_metadata_tokens"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true"
+            app:chipSpacingHorizontal="6dp">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_channel"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_channel"
+                android:tag="channelId:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_category"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_category"
+                android:tag="category:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_flag"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_flag"
+                android:tag="flag:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_priority"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_priority"
+                android:tag="priority:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_ongoing"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_ongoing"
+                android:tag="ongoing:true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_summary"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_summary"
+                android:tag="groupSummary:true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_clearable"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_clearable"
+                android:tag="clearable:false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_visibility"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_visibility"
+                android:tag="visibility:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_action"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_action"
+                android:tag="action:" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_meta_user"
+                style="@style/Widget.NotiVault.Glass.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rule_chip_user"
+                android:tag="userId:" />
+
+        </com.google.android.material.chip.ChipGroup>
+
+    </HorizontalScrollView>
+
+</LinearLayout>

@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Buy Me a Coffee cup mark: lid crown + rim + cup + wavy coffee fill -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M7.7,4.3 L8.35,2.75 C8.52,2.38 8.88,2.15 9.28,2.15 L14.72,2.15 C15.12,2.15 15.48,2.38 15.65,2.75 L16.3,4.3"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.7" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.8,4.3 L19.2,4.3 C19.86,4.3 20.4,4.84 20.4,5.5 C20.4,6.16 19.86,6.7 19.2,6.7 L4.8,6.7 C4.14,6.7 3.6,6.16 3.6,5.5 C3.6,4.84 4.14,4.3 4.8,4.3 Z"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.7" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M5.6,6.7 L7.3,19.85 C7.45,21.08 8.5,22.0 9.74,22.0 L14.26,22.0 C15.5,22.0 16.55,21.08 16.7,19.85 L18.4,6.7"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.75" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M7.65,12.55 Q9.82,11.15 12.0,12.55 Q14.18,13.95 16.35,12.55 L15.48,19.4 C15.4,20.0 14.88,20.45 14.28,20.45 L9.72,20.45 C9.12,20.45 8.6,20.0 8.52,19.4 Z" />
+</vector>

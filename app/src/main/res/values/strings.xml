@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 <string name="app_name">Notification Vault</string>
 <string name="service_label">Notification Vault Notification Listener</string>
 
@@ -14,28 +14,50 @@
 <string name="clear">Clear</string>
 <string name="clear_all">Clear All</string>
 <string name="close">Close</string>
-<string name="copy">Copy</string>
+<string name="action_copy">Copy</string>
 <string name="copied_to_clipboard">Copied to clipboard</string>
 <string name="save">Save</string>
 <string name="delete">Delete</string>
 <string name="undo">Undo</string>
-<string name="search">Search</string>
 <string name="source">Source</string>
+<string name="buy_me_a_coffee">Buy Me a Coffee</string>
+<string name="buymeacoffee_label" translatable="false">buymeacoffee?</string>
+<string name="coffee_welcome_title">Welcome to v%1$s</string>
+<string name="coffee_welcome_message">Notification Vault is private, offline, and free with zero ads or tracking. If this new update helps you, consider supporting development.</string>
+<string name="coffee_whats_new_title">What\'s New in v3.1.1</string>
+<string name="coffee_whats_new_body">• Material 3 Glass UI with live frosted bottom dock &amp; swipeable pages\n• Full-screen scrollable Apps, App Rules, Bundling &amp; Auto-Delete screens\n• Media Browser on Apps tab with photo grid, swipe left/right viewer &amp; gallery save\n• Tap-to-delete single photos &amp; long-press multi-selection in Media\n• Global &amp; per-app Media Capture toggle in Settings\n• Global &amp; per-app Notification Bundling controls\n• Persistent on-disk app icons (kept even for uninstalled apps)\n• Automatic instant feed &amp; Stats refresh after Backup Import\n• Work Profile support across Auto-Delete, Media &amp; Filters</string>
+<string name="coffee_maybe_later">Maybe Later</string>
 <string name="unlock">Unlock</string>
 <string name="show_all">Show All</string>
 <string name="enable_in_settings">Enable in Settings</string>
 <string name="toasts">Toasts</string>
-<string name="cloud_backup">Cloud Backup</string>
 <string name="badge_work">Work</string>
+<string name="badge_system">System</string>
 <string name="filter_work_apps">Work Apps</string>
+<string name="profile_all_label">All Profiles</string>
+<string name="profile_badge_all">All</string>
+<string name="profile_clone_label">Clone</string>
+<string name="profile_private_label">Private</string>
+<string name="profile_other_format">Profile %1$d</string>
+<string name="profile_switcher_sheet_title">Profile Switcher</string>
+<string name="profile_switcher_sheet_subtitle">Tap a profile to view it now, or check which profiles the switch button cycles through.</string>
+<string name="profile_switcher_cycle_header">Quick Switch</string>
+<string name="profile_switcher_min_one">Keep at least one profile in the quick-switch cycle</string>
+<string name="profile_switcher_active_badge">Active</string>
+<string name="profile_switcher_all_desc">Show Personal and all other profiles together</string>
+<string name="profile_switcher_user_desc">User %1$d</string>
+<string name="pref_profile_switcher_title">Profile Switcher Cycle</string>
+<string name="pref_quick_access_notification_title">Notification Menu Shortcut</string>
+<string name="pref_quick_access_notification_summary">Keep a quiet persistent notification to open NotiVault anytime</string>
+<string name="quick_access_channel_name">Quick Access Shortcut</string>
+<string name="quick_access_channel_desc">Silent persistent shortcut to open Notification Vault from the notification menu</string>
+<string name="quick_access_tap_to_open">Tap to open logs</string>
+<string name="quick_access_action_pause">Pause</string>
+<string name="quick_access_action_resume">Resume</string>
+<string name="toast_notification_permission_needed">Allow notification permission to show the shortcut</string>
 
     <!-- Content Descriptions -->
-<string name="desc_close_search">Close Search</string>
 <string name="desc_select_date">Select Date</string>
-<string name="desc_app_rules">App Rules</string>
-<string name="desc_clear_all">Clear All</string>
-<string name="desc_cloud_backup">Cloud Backup</string>
-<string name="desc_search">Search</string>
 <string name="desc_app_icon">App Icon</string>
 <string name="desc_star">Star Notification</string>
 <string name="desc_enable_toast_permission">Enable Toast Recording</string>
@@ -46,19 +68,11 @@
 <string name="clear_all_title">Clear All Notifications</string>
 <string name="clear_all_message">This will permanently delete all saved notification history. This action cannot be undone.</string>
 <string name="notification_deleted">Notification deleted</string>
-<string name="decrypting_progress">Decrypting… %d%%</string>
-<string name="importing_progress">Importing… %d%%</string>
-<string name="bundling_progress">Bundling… %d%%</string>
-<string name="pref_bundle_missed_logs_title">Bundle Missed Logs</string>
-<string name="pref_bundle_missed_logs_summary">Scan database and group consecutive notification streaks into bundles</string>
 <string name="toast_bundling_started">Bundling notification logs…</string>
 <string name="toast_bundling_complete">Notification bundling complete!</string>
 <string name="search_found_count">%1$d found</string>
-<string name="search_found_count_plural">%1$d+ found</string>
 <string name="bundled_logs_count">%1$d logs bundled</string>
 <string name="bundle_tag">%1$d Bundle</string>
-<string name="view_all_bundled_logs">View all %1$d logs</string>
-<string name="bundle_detail_title">%1$s • %2$d Logs</string>
 <string name="open_app">Open App</string>
 <string name="received_times">Received %1$d times</string>
 <string name="save_to_gallery">Save Image</string>
@@ -80,31 +94,23 @@
 <string name="clear_toast_history_title">Clear Toast History</string>
 <string name="clear_toast_history_desc">Are you sure you want to clear all recorded toasts? This cannot be undone.</string>
 <string name="toast_history_cleared">Toast history cleared</string>
-<string name="auth_clear_toasts">Confirm authentication to clear all toasts</string>
 <string name="filters_reset">Filters reset</string>
 <string name="date_filter_cleared">Date filter cleared</string>
 <string name="date_filter_format">Date: %s</string>
 <string name="filter_by_app">Filter by App</string>
 <string name="app_filter_cleared">App filter cleared</string>
 <string name="app_filter_format">App: %s</string>
-<string name="app_and_date_filter_format">App: %1$s  |  Date: %2$s</string>
 
     <!-- Permissions &amp; Security Prompts -->
 <string name="permission_required_title">Notification Access Required</string>
-<string name="permission_required_message">Notification Vault needs Notification Listener access to capture and store your notification history. No data leaves your device.</string>
 <string name="grant_access">Grant Access</string>
 <string name="not_now">Not Now</string>
 <string name="auth_dialog_title">NotiVault Security</string>
 <string name="auth_widget_add_subtitle">Authenticate to add this widget to your home screen</string>
 <string name="auth_toggle_capture_subtitle">Confirm authentication to toggle recording</string>
 <string name="auth_disable_lock">Confirm authentication to disable App Lock</string>
-<string name="auth_toggle_flag_secure">Confirm authentication to change screenshot protection</string>
 <string name="auth_export_backup">Confirm authentication to export backup</string>
-<string name="auth_cloud_backup">Confirm authentication to access Cloud Backup</string>
 <string name="auth_access_toast_logs">Authenticate to access your toast logs</string>
-<string name="auth_delete_notifications">Confirm authentication to delete notifications</string>
-<string name="auth_clear_all_notifications">Confirm authentication to clear all notifications</string>
-<string name="biometric_identity_verification">Notification Vault Identity Verification</string>
 <string name="select_date_to_delete_logs">Select Date to Delete Logs</string>
 <string name="delete_logs_for_date_title">Delete Logs for %s</string>
 <string name="delete_logs_for_date_message">Are you sure you want to delete all notifications recorded on %s? Favorites will be preserved.</string>
@@ -116,17 +122,9 @@
 
     <!-- Toast Logs Screen -->
 <string name="toast_logs_title">Toast Logs</string>
-<string name="showing_all_toasts">Showing all toasts</string>
-<string name="showing_toasts_for">Showing toasts for %s</string>
-<string name="showing_toasts_range">Showing toasts from %1$s to %2$s</string>
 
     <!-- Settings -->
-<string name="settings_title">Settings</string>
-<string name="pref_category_general">General</string>
-<string name="pref_encryption_enabled_title">Database Encryption</string>
-<string name="pref_encryption_enabled_summary">Encrypt stored notification logs on device using AES-256-GCM</string>
 <string name="pref_category_storage">Storage</string>
-<string name="pref_category_rules">Rules &amp; Exclusions</string>
 <string name="pref_category_about">About</string>
 
 <string name="pref_notification_access_title">Notification Access</string>
@@ -156,18 +154,13 @@
 
 <string name="pref_auto_delete_title">Auto-Delete History</string>
 <string name="pref_auto_delete_summary">Automatically delete old notifications</string>
-<string name="pref_auto_delete_mode_title">Auto Delete Scope</string>
-<string name="pref_auto_delete_mode_summary">Apply auto delete globally or to specific apps</string>
-<string name="pref_manage_per_app_auto_delete_title">Manage Per-App Auto Delete</string>
-<string name="pref_manage_per_app_auto_delete_summary">Choose which apps have older notifications deleted</string>
 <string name="pref_export_backup_title">Export Backup</string>
 <string name="pref_export_backup_summary">Save notification history to an encrypted file</string>
 <string name="pref_import_backup_title">Import Backup</string>
 <string name="pref_import_backup_summary">Load notification history from an encrypted file</string>
-<string name="pref_app_rules_title">App Capture Rules</string>
 <string name="pref_app_rules_summary">Block apps or filter by keywords</string>
 <string name="pref_about_title">About Notification Vault</string>
-<string name="pref_about_summary">Version 3.0.0 · Open Source · No ads · No tracking</string>
+<string name="pref_about_summary">Version 3.1.1 · Open Source · No ads · No tracking</string>
 
     <!-- Auto-Delete Dialogs -->
 <string name="dialog_unified_auto_delete_title">Auto-Delete Rules</string>
@@ -175,15 +168,12 @@
 <string name="global_auto_delete_section_desc">Applied to all apps unless a custom override is set below</string>
 <string name="per_app_auto_delete_section">Custom App Overrides</string>
 <string name="per_app_auto_delete_section_desc">Set specific retention rules for individual applications</string>
-<string name="dialog_per_app_auto_delete_title">Per-App Auto Delete</string>
 <string name="dialog_custom_days_title">Custom Auto Delete</string>
 <string name="dialog_custom_days_desc">Set the number of days to keep notifications before automatic cleanup.</string>
 <string name="dialog_custom_days_unit">Days</string>
 <string name="never">Never</string>
 <string name="after_1_day">After 1 day</string>
 <string name="after_x_days">After %d days</string>
-<string name="rule_use_global">Use Global Default (%s)</string>
-<string name="rule_never_auto_delete">Never delete (Keep forever)</string>
 <string name="filter_customized">Customized</string>
 <string name="auto_delete_summary_format">%1$s • %2$d custom rules</string>
 <string name="auto_delete_summary_simple">%1$s</string>
@@ -192,11 +182,14 @@
 <string name="sort_least_alerts">Least Alerts</string>
 
     <!-- App Rules &amp; Management -->
-<string name="app_rules">App Rules</string>
 <string name="app_rules_title">App Capture Rules</string>
 <string name="filter_user_apps">User Apps</string>
 <string name="filter_system_apps">System Apps</string>
+<string name="filter_custom_rules">Custom &amp; Disabled</string>
+<string name="empty_custom_rules">No custom filter rules or disabled apps yet.</string>
+<string name="empty_search_apps">No matching apps found.</string>
 <string name="capture_all_user_apps">Capture all user apps</string>
+<string name="capture_all_short">Capture all</string>
 <string name="capture_all_system_apps">Capture all system apps</string>
 <string name="capture_all_user_desc">Enable or disable notification recording globally.</string>
 <string name="capture_all_system_desc">Enable or disable notification recording for all system apps.</string>
@@ -211,31 +204,57 @@
 <string name="edit_rule_title">Edit Capture Rule</string>
 <string name="rule_title_format">Rule: %s</string>
 <string name="enable_custom_filter_title">Enable Custom Filter Rule</string>
-<string name="enable_custom_filter_desc">Apply keyword and regex filters below to this app.</string>
+<string name="enable_custom_filter_desc">Apply keyword, regex, and metadata filters below to this app.</string>
 <string name="disable_capture_title">Disable Capture for This App</string>
 <string name="disable_capture_desc">Stop recording all notifications from this app. Keyword filters are ignored while this is on.</string>
-<string name="dialog_app_action_title">App Options</string>
-<string name="dialog_app_action_history">View Notification History</string>
-<string name="dialog_app_action_rules">Configure Logging Rules</string>
 <string name="dialog_rule_title">Rules: %s</string>
 <string name="dialog_rule_block_all">Enable Keyword Filtering</string>
-<string name="dialog_rule_block_all_desc">Apply custom keywords ignore or allow list filter rules.</string>
+<string name="dialog_rule_block_all_desc">Apply custom keyword or metadata ignore / allow filter rules.</string>
 <string name="dialog_rule_block_keywords">Ignore notifications containing (comma-separated):</string>
-<string name="dialog_rule_block_keywords_hint">e.g. OTP, verification, code</string>
+<string name="dialog_rule_block_keywords_hint">e.g. OTP, channelId:promo, ongoing:true</string>
 <string name="dialog_rule_allow_keywords">Only record notifications containing (comma-separated):</string>
-<string name="dialog_rule_allow_keywords_hint">e.g. important, urgent</string>
+<string name="dialog_rule_allow_keywords_hint">e.g. important, channelId:alerts, priority:high</string>
+<string name="rule_helper_block_keywords">Comma-separated keywords or metadata filters (e.g., OTP, channelId:promo, category:promo, flag:FLAG_GROUP_SUMMARY)</string>
+<string name="rule_helper_allow_keywords">If set, only notifications matching these keywords or metadata filters will be captured.</string>
+<string name="rule_metadata_quick_insert">Quick-insert metadata filter (supports * wildcards)</string>
+<string name="rule_chip_channel" translatable="false">+ channelId:</string>
+<string name="rule_chip_category" translatable="false">+ category:</string>
+<string name="rule_chip_flag" translatable="false">+ flag:</string>
+<string name="rule_chip_priority" translatable="false">+ priority:</string>
+<string name="rule_chip_ongoing" translatable="false">+ ongoing:true</string>
+<string name="rule_chip_summary" translatable="false">+ groupSummary:true</string>
+<string name="rule_chip_clearable" translatable="false">+ clearable:false</string>
+<string name="rule_chip_visibility" translatable="false">+ visibility:</string>
+<string name="rule_chip_action" translatable="false">+ action:</string>
+<string name="rule_chip_user" translatable="false">+ userId:</string>
+<string name="meta_action_create_filter_rule">Filter by Metadata…</string>
+<string name="meta_filter_chooser_title">Add Metadata Ignore Filter</string>
+<string name="meta_filter_open_editor">Open Rule Editor</string>
+<string name="pref_redact_content_title">Redact Notification Content</string>
+<string name="pref_redact_content_summary">Hide message text, toasts, and photos on feeds and widgets until opened</string>
+<string name="pref_redact_level_title">Redaction Scope</string>
+<string name="redacted_title_placeholder">Hidden for privacy</string>
+<string name="redacted_body_placeholder">Hidden for privacy</string>
+<string name="redacted_media_placeholder">Hidden for privacy</string>
+<string name="redacted_widget_placeholder">Hidden for privacy</string>
+<string name="redacted_copy_blocked">Open the notification to copy while privacy redaction is active</string>
+<string name="pref_show_redact_dock_title">Show Redaction Toggle in Dock</string>
+<string name="pref_show_redact_dock_summary">Display a floating privacy button beside the bottom navigation bar</string>
+<string name="desc_toggle_redaction">Toggle Privacy Redaction</string>
+<string name="toast_redaction_enabled">Privacy redaction enabled</string>
+<string name="toast_redaction_disabled">Privacy redaction disabled</string>
+<string name="label_cloud_backup_single_file">Update single file (notivault_backup.vault)</string>
+<string name="helper_cloud_backup_single_file">Off keeps dated backup snapshots. On replaces one notivault_backup.vault file each run.</string>
+<string name="cloud_backup_subtitle">Encrypted snapshots synced automatically to your selected folder</string>
+<string name="export_backup_subtitle">Save an encrypted .vault backup of your notifications and toasts</string>
 <string name="dialog_rule_save">Save</string>
 <string name="dialog_rule_delete">Delete Rule</string>
 <string name="dialog_rules_list_title">App Capture Rules</string>
-<string name="dialog_no_rules">No capture rules configured yet.</string>
-<string name="dialog_add_rule">Add Custom Rule</string>
-<string name="dialog_select_app_title">Select App</string>
 <string name="rule_saved">Rule saved successfully</string>
 <string name="rule_deleted">Rule deleted successfully</string>
 
     <!-- Shortcuts -->
 <string name="dialog_pin_shortcuts_title">Add Shortcut to Home Screen</string>
-<string name="dialog_pin_shortcuts_desc">Choose a shortcut to place on your home screen:</string>
 <string name="shortcut_toast_logs_short">Toast Logs</string>
 <string name="shortcut_toast_logs_long">View Recorded Toasts</string>
 <string name="shortcut_favorites_short">Favorites</string>
@@ -259,7 +278,6 @@
 <string name="widget_quick_capture_desc">Quickly view capture status and toggle recording on/off</string>
 <string name="widget_notification_feed_desc">Scrollable feed of recent notifications on your home screen</string>
 <string name="widget_vault_dashboard_desc">Overview of notifications today with instant vault actions</string>
-<string name="widget_recent_notifications_title">Recent Notifications</string>
 <string name="widget_filter_feed_title">Filter Widget Feed</string>
 <string name="widget_filter_feed_desc">Select which app\'s notifications to display on this widget:</string>
 <string name="widget_all_notifications">All Notifications</string>
@@ -268,12 +286,9 @@
 <string name="widget_vault_title">Vault</string>
 <string name="widget_notifications_title">Notifications</string>
 <string name="widget_toasts_title">Toasts</string>
-<string name="widget_apps_title">Apps</string>
 <string name="widget_empty_notifications">No notifications yet</string>
 
     <!-- Backup &amp; Restore -->
-<string name="backup_export_success">Backup exported successfully</string>
-<string name="backup_export_failed">Backup export failed: %s</string>
 <string name="backup_import_success">Backup imported successfully</string>
 <string name="backup_import_failed">Backup import failed: %s</string>
 <string name="no_title">(No Title)</string>
@@ -286,14 +301,10 @@
 <string name="toast_save_image_failed">Failed to save image</string>
 <string name="toast_create_dir_failed">Failed to create directory</string>
 <string name="toast_error_saving_image">Error saving image: %s</string>
-<string name="toast_password_empty">Password cannot be empty</string>
 <string name="toast_backup_folder_not_set">Backup folder not set.</string>
 <string name="helper_backup_password_optional">Leave empty for unencrypted plaintext backup</string>
 <string name="toast_backup_folder_inaccessible">Cannot access the backup folder. Please re-pick it.</string>
 <string name="toast_backup_create_file_failed">Could not create file in the backup folder.</string>
-<string name="toast_backup_started">Backup started…</string>
-<string name="toast_backup_saved">✓ Backup saved to %s</string>
-<string name="toast_backup_failed">Backup failed: %s</string>
 <string name="toast_accessibility_description">Allows NotiVault to record Toast notifications displayed on the screen.</string>
 
     <!-- Stats Fragment -->
@@ -322,7 +333,7 @@
 <string name="delete_app_logs_message_plural">Are you sure you want to permanently delete all notification logs and saved media for %d selected apps?</string>
 <string name="toast_deleted_apps_logs_singular">Deleted logs for %d app</string>
 <string name="toast_deleted_apps_logs_plural">Deleted logs for %d apps</string>
-<string name="auth_delete_app_logs">Confirm authentication to delete app logs</string>
+<string name="toast_delete_failed">Failed to delete logs cleanly. Please try again.</string>
 <string name="verify_identity">Verify Identity</string>
 
     <!-- UI Labels &amp; Actions -->
@@ -332,8 +343,6 @@
 <string name="importing_backup_message">Importing backup... Please wait.</string>
 <string name="toast_export_started">Export started in background. Check the status bar for progress. Please do not close the app from your recent apps list, as this will cause the export to fail.</string>
 <string name="toast_failed_to_open_link">Failed to open link</string>
-<string name="auth_manage_auto_delete">Confirm authentication to manage Auto Delete</string>
-<string name="auth_change_auto_delete">Confirm authentication to change Auto Delete settings</string>
 <string name="hint_long_press_clear_date">Long press to clear date filter</string>
 <string name="snackbar_logs_deleted_date">Logs deleted for %s</string>
 <string name="snackbar_all_notifications_cleared">All notifications cleared</string>
@@ -344,22 +353,11 @@
 <string name="toast_widget_filtered_to">Widget filtered to %s</string>
 <string name="app_notification_count_singular">%d notification</string>
 <string name="app_notification_count_plural">%d notifications</string>
-<string name="toast_saved_auto_delete_singular">Saved auto-delete settings (%d app enabled)</string>
-<string name="toast_saved_auto_delete_plural">Saved auto-delete settings (%d apps enabled)</string>
-<string name="auto_delete_all_category">Auto-delete all %s</string>
-<string name="auto_delete_enabled_count">%1$d of %2$d enabled for auto-deletion</string>
-<string name="category_user_apps">user apps</string>
-<string name="category_system_apps">system apps</string>
-<string name="category_apps">apps</string>
-<string name="auto_delete_all_listed_apps">Auto-delete all listed apps</string>
-<string name="auto_delete_toggle_all_desc">Toggle auto-delete for all currently shown apps.</string>
 
     <!-- Dialog Presets -->
 <string name="dialog_quick_presets">Quick Presets</string>
 <string name="preset_7_days">7 Days</string>
-<string name="preset_15_days">15 Days</string>
 <string name="preset_30_days">30 Days</string>
-<string name="preset_60_days">60 Days</string>
 <string name="preset_90_days">90 Days</string>
 <string name="preset_180_days">180 Days</string>
 <string name="dialog_export_options_title">Secure Export Options</string>
@@ -373,7 +371,6 @@
 <string name="cloud_backup_instruction">Choose a folder where encrypted backups will be saved.\n\nIf you pick a folder inside Google Drive, Nextcloud, or any cloud app on your phone, the file will be synced automatically — no account login required.\n\nTap the top-left hamburger menu (☰) in the picker and select Google Drive, then choose or create your backup folder:</string>
 <string name="cloud_backup_setup_title">Cloud / Drive Backup Setup</string>
 <string name="pick_folder">Pick Folder</string>
-<string name="pick_folder_countdown">Pick Folder (%ds)</string>
 <string name="label_none">(none)</string>
 <string name="label_folder_format">📁 Folder: %s</string>
 <string name="label_last_backup_format">🕐 Last backup: %s</string>
@@ -395,16 +392,11 @@
 <string name="permission_instruction_step7">7. Finally, ensure all the checkboxes are ticked (Real-time, Conversations, Notifications, Silent).</string>
 
     <!-- Content Descriptions &amp; Accessibility -->
-<string name="desc_delete_app_logs">Delete App Logs</string>
 <string name="desc_selected">Selected</string>
-<string name="desc_configure_keywords">Configure Keywords</string>
 <string name="desc_refresh">Refresh</string>
 <string name="desc_open_vault">Open Vault</string>
 <string name="desc_status">Status</string>
-<string name="desc_decrease_days">Decrease days</string>
-<string name="desc_increase_days">Increase days</string>
 <string name="active">Active</string>
-<string name="widget_empty_count">0 notifications today</string>
 <string name="widget_notif_today_singular">%d notification today</string>
 <string name="widget_notif_today_plural">%d notifications today</string>
 
@@ -416,7 +408,6 @@
 <string name="widgets_step_2">2. Tap Widgets from the menu options.</string>
 <string name="widgets_step_3">3. Search or scroll to NotiVault, choose your widget size, and drag it to your screen.</string>
 <string name="widgets_pro_tip">Tip: You can resize the widget anytime by long-pressing on it after placing.</string>
-<string name="widgets_add_auto">Add Automatically</string>
 <string name="widgets_available_title">Available Widgets</string>
 <string name="widget_dashboard_name">Vault Dashboard</string>
 <string name="widget_dashboard_desc">Stats summary, alerts count, and quick actions</string>
@@ -426,15 +417,12 @@
 <string name="widget_capture_desc">One-tap switch to pause or resume vault capture</string>
 <string name="widget_add_action">Add</string>
 <string name="got_it">Got it</string>
-<string name="apps_header_summary_format">%1$d Tracked Apps</string>
-<string name="total_notifications_badge_format">%1$d total alerts</string>
-<string name="zero_tracked_apps">0 Tracked Apps</string>
-<string name="zero_alerts">0 alerts</string>
+<string name="total_notifications_badge_format">%1$d total logs</string>
+<string name="zero_alerts">0 logs</string>
 <string name="action_view_all_notifications">View All Notifications</string>
 <string name="action_configure_rules">Configure Capture Rules &amp; Filters</string>
 <string name="action_set_auto_delete">Set Auto-Delete Retention</string>
 <string name="action_clear_app_logs">Clear All Logs for this App</string>
-<string name="retention_dialog_title_format">Retention: %1$s</string>
 <string name="retention_use_global_default">Use Global Default (%1$s)</string>
 <string name="retention_after_1_day">After 1 day</string>
 <string name="retention_after_1_day_otp">After 1 day (e.g. OTP / Banking)</string>
@@ -451,21 +439,20 @@
 <string name="auto_delete_default_1_day">Default: Delete notifications older than 1 day</string>
 <string name="auto_delete_default_x_days">Default: Delete notifications older than %1$d days</string>
 <string name="chip_rule_never_delete">Never Delete</string>
-<string name="chip_rule_1_day">1 day</string>
-<string name="chip_rule_x_days">%1$d days</string>
 <string name="chip_rule_global_format">Global (%1$s)</string>
+<string name="retention_active_badge">Active</string>
+<string name="auto_delete_global_pill_days">Global: %1$dd</string>
+<string name="auto_delete_global_pill_never">Global: Off</string>
 <string name="stats_captured_last_7_days">Captured in Last 7 Days</string>
 <string name="stats_captured_last_30_days">Captured in Last 30 Days</string>
 <string name="stats_captured_all_time">All-Time Captured</string>
 <string name="stats_tap_bar_to_inspect">Tap bar to inspect</string>
 <string name="time_yesterday_format">Yesterday, %1$s</string>
-<string name="auth_import_backup">Confirm authentication to import backup</string>
 <string name="toast_import_started">Import started in background. Check the status bar for progress. Please do not close the app from your recent apps list, as this will cause the import to fail.</string>
 <string name="notification_cloud_backup_running">Saving Cloud Backup</string>
 <string name="notification_cloud_backup_success">Cloud Backup Successful</string>
 <string name="notification_cloud_backup_success_desc">Your encrypted backup was saved to the cloud folder.</string>
 <string name="notification_cloud_backup_failed">Cloud Backup Failed</string>
-<string name="deleting_progress">Deleting… %d%%</string>
 
 <string name="chip_date_range">Date Range</string>
 <string name="chip_rules">Rules</string>
@@ -473,7 +460,6 @@
 <string name="chip_cloud_backup">Backup</string>
 <string name="filter_app_prefix">App: %s</string>
 <string name="filter_date_prefix">Date: %s</string>
-<string name="tracked_applications">Tracked Applications</string>
 <string name="stats_range_7d">7 Days</string>
 <string name="stats_range_30d">30 Days</string>
 <string name="stats_velocity_rate">Velocity / Rate</string>
@@ -495,7 +481,6 @@
 <string name="pref_extended_metadata_summary">Log extended attributes (Channel ID, system flags, category, priority, and visibility)</string>
 <string name="desc_metadata">Metadata &amp; Extended Attributes</string>
 <string name="copy_json">Copy JSON</string>
-<string name="title_extended_attributes">Extended Attributes</string>
 <string name="meta_section_identity">Identity &amp; Workspace</string>
 <string name="meta_section_timing">Timing &amp; Lifecycle</string>
 <string name="meta_section_system">Android System Attributes</string>
@@ -504,16 +489,13 @@
 <string name="meta_space_personal">%1$d (Personal Space)</string>
 <string name="meta_space_work">%1$d (Work Profile Space)</string>
 <string name="meta_label_user_id">User ID: %1$s</string>
-<string name="meta_label_db_id">Database ID: #%1$s</string>
 <string name="meta_label_bundle_id">Bundle ID: %1$s</string>
 <string name="meta_label_exact_time">Exact Time: %1$s</string>
 <string name="meta_label_epoch_ms">Epoch Timestamp: %1$s ms</string>
-<string name="meta_label_duplicate_count">Duplicate Count: %1$d event(s)</string>
 <string name="meta_label_channel_id">Channel ID: %1$s</string>
 <string name="meta_label_system_id">System Notification ID: %1$d (Tag: %2$s)</string>
 <string name="meta_label_system_id_simple">System Notification ID: Not captured</string>
 <string name="meta_label_category">Category: %1$s</string>
-<string name="meta_label_priority">Priority: %1$s</string>
 <string name="meta_label_visibility_ongoing">Visibility: %1$s • Clearable: %2$s • Ongoing: %3$s</string>
 <string name="meta_label_actions">Actions: %1$s</string>
 <string name="meta_label_flags">Flags: %1$s</string>
@@ -526,8 +508,6 @@
 <string name="meta_no">No</string>
 <string name="meta_not_recorded">Not recorded</string>
 <string name="badge_personal">Personal</string>
-<string name="btn_metadata">Metadata</string>
-<string name="auth_toggle_metadata_capture">Authenticate to toggle metadata capture</string>
 <string name="meta_box_space">SPACE</string>
 <string name="meta_box_db_id">RECORD ID</string>
 <string name="meta_box_priority">PRIORITY</string>
@@ -581,13 +561,66 @@
     <string name="pref_show_work_profile_switch_title">Show Work Profile Switch</string>
     <string name="pref_show_work_profile_switch_summary">Display the profile switcher in navigation</string>
     <string name="encryption_btn_master_wipe">Master Wipe Vault</string>
-    <string name="pref_master_wipe_title">Master Wipe Vault</string>
-    <string name="pref_master_wipe_summary">Permanently destroy the database file, media attachments, and all logs</string>
     <string name="master_wipe_confirm_title">Master Wipe Vault</string>
     <string name="master_wipe_confirm_message">This will permanently destroy the encrypted database file on disk and delete all notifications, toast logs, saved media, streak bundles, and app rules.\n\nAll database storage will instantly reset to 0 bytes. This action is irreversible.</string>
     <string name="master_wipe_action_wipe">Wipe Everything</string>
     <string name="master_wipe_progress">Destroying database and wiping files...</string>
     <string name="master_wipe_success">Vault destroyed and reset to 0 bytes</string>
+    <string name="encryption_btn_wipe_media">Wipe Media Only</string>
+    <string name="pref_wipe_media_title">Wipe Media</string>
+    <string name="pref_wipe_media_summary">Delete saved notification photos across all or specific apps</string>
+    <string name="media_cleanup_select_all">Select All</string>
+    <string name="filter_all_media_apps">All Apps</string>
+    <string name="filter_selected_apps">Selected</string>
+    <string name="action_wipe_all_media">Wipe All Media</string>
+    <string name="action_wipe_selected_media">Wipe Selected (%1$d)</string>
+    <string name="media_item_subtitle">%1$d files • %2$s</string>
+    <string name="media_item_subtitle_single">1 file • %1$s</string>
+    <string name="media_item_orphaned_name">Other Storage Media</string>
+    <string name="empty_media_cleanup">No saved notification media found</string>
+    <string name="empty_media_selected">No apps selected</string>
+    <string name="media_cleanup_loading">Scanning saved media...</string>
+    <string name="wipe_all_media_confirm_title">Wipe All Media?</string>
+    <string name="wipe_all_media_confirm_message">Delete all saved notification media (%1$d files, %2$s) across every app? Text notification logs will remain intact.</string>
+    <string name="wipe_selected_media_confirm_title">Wipe Selected Media?</string>
+    <string name="wipe_selected_media_confirm_message">Delete saved notification media for %1$d selected apps (%2$d files, %3$s)? Text notification logs will remain intact.</string>
+    <string name="action_wipe_media_confirm">Wipe Media</string>
+    <string name="toast_media_wiped">Deleted %1$d media files (%2$s)</string>
+    <string name="media_cleanup_deselect_all">Clear</string>
+    <string name="media_cleanup_selected_count">%1$d selected</string>
+    <string name="action_save_selected_media">Save (%1$d)</string>
+    <string name="wipe_photos_confirm_title">Delete Selected Photos?</string>
+    <string name="wipe_photos_confirm_message">Delete %1$d selected photos (%2$s)? Notification text logs will remain intact.</string>
+    <string name="toast_photos_saved_multi">Saved %1$d photos to %2$s</string>
+    <string name="empty_app_media_gallery">No saved photos for this app</string>
+    <string name="action_media">Media</string>
+    <string name="import_success_title">Backup Imported Successfully</string>
+    <string name="import_success_message_counts">Restored %1$d notifications and %2$d toasts. Logs, Apps, Stats, and widgets have been refreshed.</string>
+    <string name="import_success_message_generic">Your backup was restored and all feeds have been refreshed.</string>
+    <string name="pref_media_capture_enabled_title">Media Capture</string>
+    <string name="pref_media_capture_enabled_summary_on">Save notification photos and image attachments</string>
+    <string name="pref_media_capture_enabled_summary_off">Paused: only text notifications are logged</string>
+    <string name="pref_media_capture_rules_summary_all">Capturing media for all apps</string>
+    <string name="pref_media_capture_rules_summary_excluded">Capturing all apps except %1$d disabled</string>
+    <string name="pref_media_capture_rules_summary_included">Capturing only %1$d selected app(s)</string>
+    <string name="pref_media_capture_rules_summary_none">Disabled for all apps</string>
+    <string name="media_capture_rules_title">Media Capture</string>
+    <string name="media_capture_master_toggle_desc_off">Global media capture is turned off. Text notifications still log normally.</string>
+    <string name="action_enable_all_media">Enable All</string>
+    <string name="action_disable_all_media">Disable All</string>
+    <string name="filter_allowed_media_apps">Allowed</string>
+    <string name="filter_blocked_media_apps">Disabled</string>
+    <string name="media_capture_status_enabled">Capturing media</string>
+    <string name="media_capture_status_disabled">Media capture off</string>
+    <string name="media_capture_status_paused">Allowed by rule (global capture paused)</string>
+    <string name="media_capture_dialog_enable_all_title">Enable Media Capture for All Apps?</string>
+    <string name="media_capture_dialog_enable_all_message">Notification photos and images will be saved for all apps going forward. Existing saved media will not be modified.</string>
+    <string name="media_capture_dialog_disable_all_title">Disable Media Capture for All Apps?</string>
+    <string name="media_capture_dialog_disable_all_message">No notification photos will be saved until you turn specific apps on. Notification text logs will continue to record normally.</string>
+    <string name="toast_media_capture_enabled">Media capture enabled</string>
+    <string name="toast_media_capture_disabled">Media capture paused</string>
+    <string name="toast_media_capture_all_enabled">Media capture enabled for all apps</string>
+    <string name="toast_media_capture_all_disabled">Disabled for all apps — turn specific apps on</string>
     <string name="verify_unrecoverable_title">Unrecoverable Legacy Records Detected</string>
     <string name="verify_unrecoverable_message">Found %1$d records encrypted with an older hardware KeyStore key from a previous installation.\n\nDue to AES-256 security, these messages cannot be decrypted. How would you like to handle them?</string>
     <string name="verify_action_keep">Keep All</string>
@@ -596,11 +629,11 @@
     <string name="verify_recoverable_message">Hardware 256-bit encryption is healthy. Found %1$d legacy records that can be optimized for high-speed loading.</string>
     <string name="verify_action_optimize">Optimize Now</string>
     <string name="verify_success_title">Database Integrity Verified</string>
-    <string name="verify_success_message">All 4 KB database pages are properly encrypted with AES-256 and fully authenticated. KeyStore hardware key is active and healthy. Database is 100% optimized.</string>
+    <string name="verify_success_message" formatted="false">All 4 KB database pages are properly encrypted with AES-256 and fully authenticated. KeyStore hardware key is active and healthy. Database is 100% optimized.</string>
     <string name="verify_failed_title">Integrity Check Failed</string>
     <string name="verify_failed_message">Could not verify database integrity. Please check system logs.</string>
     <string name="bundling_rules_title">Notification Bundling</string>
-    <string name="bundling_master_toggle_title">Enable Notification Bundling</string>
+    <string name="bundling_global_short">Global</string>
     <string name="bundling_master_toggle_desc_on">Consecutive notifications (10+) from the same app on the same day are grouped automatically.</string>
     <string name="bundling_master_toggle_desc_off">Bundling is paused. All notifications appear individually without changing your app rules.</string>
     <string name="action_bundle_all">Bundle All</string>
@@ -630,4 +663,106 @@
     <string name="toast_app_debundled">Notifications debundled for %1$s</string>
     <string name="action_bundle_app">Bundle Notifications</string>
     <string name="action_debundle_app">Debundle Notifications</string>
+
+    <!-- Duplicate Counter Stacking (Global + Per-App) -->
+    <string name="pref_duplicate_stacking_enabled_title">Duplicate Counter Stacking (x2, x3)</string>
+    <string name="pref_duplicate_stacking_enabled_summary_on">Merge identical repeat notifications into a single x2, x3 entry</string>
+    <string name="pref_duplicate_stacking_enabled_summary_off">Off: log every repeat notification separately</string>
+    <string name="pref_duplicate_stacking_rules_summary_all">Stacking duplicates for all apps</string>
+    <string name="pref_duplicate_stacking_rules_summary_excluded">Stacking all apps except %1$d disabled</string>
+    <string name="pref_duplicate_stacking_rules_summary_included">Stacking only %1$d selected app(s)</string>
+    <string name="pref_duplicate_stacking_rules_summary_none">Disabled for all apps</string>
+    <string name="duplicate_stacking_rules_title">Duplicate Stacking</string>
+    <string name="duplicate_stacking_master_toggle_desc_off">Global duplicate counter stacking is turned off. Identical repeat notifications log separately (1.5s redraw protection stays active).</string>
+    <string name="duplicate_stacking_status_enabled">Stacking duplicates (x2, x3)</string>
+    <string name="duplicate_stacking_status_disabled">Duplicate stacking off</string>
+    <string name="duplicate_stacking_status_paused">Allowed by rule (global stacking paused)</string>
+    <string name="duplicate_stacking_dialog_enable_all_title">Stack Duplicates for All Apps?</string>
+    <string name="duplicate_stacking_dialog_enable_all_message">Consecutive identical notifications from the same app will merge into a single x2, x3 entry going forward. Existing logs are not modified.</string>
+    <string name="duplicate_stacking_dialog_disable_all_title">Disable Duplicate Stacking for All Apps?</string>
+    <string name="duplicate_stacking_dialog_disable_all_message">Identical repeat notifications will log as separate entries until you turn specific apps on. Brief 1.5s redraw protection remains active.</string>
+    <string name="toast_duplicate_stacking_enabled">Duplicate stacking enabled</string>
+    <string name="toast_duplicate_stacking_disabled">Duplicate stacking paused</string>
+    <string name="toast_duplicate_stacking_all_enabled">Duplicate stacking enabled for all apps</string>
+    <string name="toast_duplicate_stacking_all_disabled">Disabled for all apps — turn specific apps on</string>
+    <string name="action_view_bundle_content">View</string>
+    <string name="action_hide_bundle_content">Hide</string>
+
+    <!-- Settings Capture & Rules Sub-Pages -->
+    <string name="settings_capture_title">Capture</string>
+    <string name="settings_rules_title">Rules</string>
+    <string name="pref_app_capture_title">App Capture</string>
+    <string name="settings_state_active">Active</string>
+    <string name="settings_state_paused">Paused</string>
+    <string name="settings_state_on">ON</string>
+    <string name="settings_state_off">OFF</string>
+    <string name="settings_capture_summary_format">%1$s · Media %2$s · Metadata %3$s</string>
+    <string name="settings_rules_summary_format">Bundling %1$s · Stacking %2$s · Auto-delete: %3$s</string>
+
+    <!-- FTS4 Upgrade & Storage Compaction Dialog -->
+    <string name="fts_migration_title">Upgrading Search &amp; Optimizing Storage</string>
+    <string name="fts_migration_phase_indexing">Upgrading your search index to compact SQLite FTS4 and removing legacy search tokens. Please keep the app open...</string>
+    <string name="fts_migration_phase_compacting">Compacting your encrypted database and reclaiming freed storage space. Almost done...</string>
+    <string name="fts_migration_progress_step">Step %1$d of %2$d (%3$d%%)</string>
+    <string name="fts_migration_complete_title">Storage Optimization Complete</string>
+    <string name="fts_migration_complete_saved">Search upgraded to high-speed FTS4 and encrypted database compacted.\n\nBefore: %1$s\nNow: %2$s\nStorage saved: %3$s</string>
+    <string name="fts_migration_complete_no_change">Search upgraded to high-speed FTS4 and encrypted database compacted.\n\nCurrent database size: %1$s</string>
+    <string name="fts_migration_complete_progress">Completed (100%)</string>
+
+    <!-- Multi-Date Delete Calendar Dialog -->
+    <string name="select_dates_to_delete_logs">Select Dates to Delete Logs</string>
+    <string name="multi_date_subtitle_hint">Tap logged days to select. Empty &amp; out-of-range days are locked.</string>
+    <string name="multi_date_range_mode">Select Range</string>
+    <string name="multi_date_clear_selection">Clear</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="multi_date_range_pick_end">Start: %1$s — tap end date</string>
+    <string name="multi_date_selected_single">Selected 1 day: %1$s</string>
+    <string name="multi_date_selected_count">Selected %1$d days: %2$s</string>
+    <string name="multi_date_clear_count">Clear (%1$d)</string>
+    <string name="delete_logs_for_multiple_dates_title">Delete Logs for %1$d Selected Dates</string>
+    <string name="delete_logs_for_multiple_dates_message">Are you sure you want to delete all notifications recorded on these %1$d selected dates (%2$s)? Favorites will be preserved.</string>
+    <string name="snackbar_logs_deleted_days_count">Deleted logs for %1$d selected dates</string>
+    <string name="select_dates_to_show_logs">Select Dates to Show Logs</string>
+    <string name="multi_date_filter_subtitle_hint">Tap logged days to view. Empty &amp; out-of-range days are locked.</string>
+    <string name="filter_show_all_dates">Show All</string>
+    <string name="multi_date_show_action">Show</string>
+    <string name="multi_date_show_count">Show (%1$d)</string>
+
+    <!-- Upgraded Stats Dashboard -->
+    <string name="stats_custom_range">Custom</string>
+    <string name="stats_captured_custom">Selected Period</string>
+    <string name="stats_delta_up">↑ %1$d%% vs previous</string>
+    <string name="stats_delta_down">↓ %1$d%% vs previous</string>
+    <string name="stats_delta_flat">0%% vs previous</string>
+    <string name="stats_duplicates_merged">Repeat Spam Merged</string>
+    <string name="stats_unread_count">Unread Logs</string>
+    <string name="stats_chart_mode_clock">Clock</string>
+    <string name="stats_chart_mode_trend">Trend</string>
+    <string name="stats_chart_subtitle_30d">Daily notification volume over the last 30 days</string>
+    <string name="stats_chart_subtitle_all_monthly">Monthly notification trend</string>
+    <string name="stats_chart_subtitle_custom_daily">Daily notification volume for selected dates</string>
+    <string name="stats_weekday_pattern">Busiest Days of Week</string>
+    <string name="stats_weekday_pattern_desc">Notification volume across each weekday</string>
+    <string name="stats_weekday_peak_format">Peak: %1$s</string>
+    <string name="stats_profile_split_title">Personal vs Work Split</string>
+    <string name="stats_profile_split_personal">Personal: %1$d%% (%2$d)</string>
+    <string name="stats_profile_split_work">Work: %1$d%% (%2$d)</string>
+    <string name="stats_vault_health">Vault Health &amp; Media</string>
+    <string name="stats_read_rate_format">%1$d%% read · %2$d unread</string>
+    <string name="stats_media_captured">Photos Saved</string>
+    <string name="stats_media_value_format">%1$d · %2$s</string>
+    <string name="stats_vault_storage">Encrypted DB</string>
+    <string name="stats_vault_db_value_format">%1$s · %2$d logs</string>
+    <string name="stats_action_quiet_app">Quiet App</string>
+    <string name="stats_action_open_rules">Open Rules</string>
+    <string name="stats_app_sheet_subtitle">%1$d logs · %2$d%% of period</string>
+    <string name="stats_app_action_view_logs">View App Logs</string>
+    <string name="stats_app_action_capture_rules">Edit Capture &amp; Keyword Rules</string>
+    <string name="stats_app_action_bundling_on">Bundling: ON (Tap to turn off)</string>
+    <string name="stats_app_action_bundling_off">Bundling: OFF (Tap to turn on)</string>
+    <string name="stats_app_action_dup_on">Stack Repeats: ON (Tap to turn off)</string>
+    <string name="stats_app_action_dup_off">Stack Repeats: OFF (Tap to turn on)</string>
+    <string name="delete_toasts_for_date_message">Are you sure you want to delete all toast logs recorded on %1$s?</string>
+    <string name="delete_toasts_for_multiple_dates_message">Are you sure you want to delete all toast logs recorded on these %1$d selected dates (%2$s)?</string>
 </resources>

@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:background="?android:attr/colorBackground">
+    android:background="@drawable/bg_glass_backdrop">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true"
-        android:background="?attr/colorSurface"
+        android:background="@android:color/transparent"
         app:liftOnScroll="false"
         app:elevation="0dp">
 
@@ -20,7 +20,7 @@
             android:id="@+id/toolbar_encryption"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
+            android:background="@android:color/transparent"
             app:elevation="0dp"
             app:navigationIcon="?attr/homeAsUpIndicator"
             app:title="@string/pref_encryption_page_title"
@@ -49,13 +49,11 @@
 
             <!-- Primary Status Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NotiVault.Glass.Card.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorPrimary"
-                app:strokeWidth="1dp">
+                app:cardCornerRadius="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -87,13 +85,11 @@
 
             <!-- Metadata Details Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NotiVault.Glass.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="1dp">
+                app:cardCornerRadius="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -185,13 +181,11 @@
 
             <!-- Database Statistics Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NotiVault.Glass.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="1dp">
+                app:cardCornerRadius="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -290,22 +284,34 @@
             <!-- Integrity Check Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_verify_integrity"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.NotiVault.Glass.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:text="@string/encryption_btn_verify_integrity"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="16dp" />
+
+            <!-- Wipe Media Only Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_wipe_media"
+                style="@style/Widget.NotiVault.Glass.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="@string/encryption_btn_wipe_media"
+                android:textColor="?attr/colorOnSurface"
+                app:cornerRadius="16dp" />
 
             <!-- Master Wipe Vault Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_master_wipe"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.NotiVault.Glass.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="12dp"
                 android:text="@string/encryption_btn_master_wipe"
                 android:textColor="?attr/colorError"
-                app:cornerRadius="12dp" />
+                app:strokeColor="?attr/colorError"
+                app:cornerRadius="16dp" />
 
         </LinearLayout>
 

@@ -28,11 +28,7 @@
                 app:hintEnabled="false"
                 app:startIconDrawable="@drawable/ic_search"
                 app:endIconMode="clear_text"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                app:boxCornerRadiusTopStart="24dp"
-                app:boxCornerRadiusTopEnd="24dp"
-                app:boxCornerRadiusBottomStart="24dp"
-                app:boxCornerRadiusBottomEnd="24dp">
+                style="@style/Widget.NotiVault.Glass.SearchInput">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_search"
@@ -59,8 +55,8 @@
                 app:cardCornerRadius="13dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                app:strokeColor="?attr/glassStrokeStrong"
+                app:cardBackgroundColor="?attr/glassPillFill"
                 android:visibility="gone">
 
                 <TextView
@@ -71,7 +67,7 @@
                     android:paddingHorizontal="10dp"
                     android:text="Today"
                     android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnSecondaryContainer"
+                    android:textColor="?attr/colorPrimary"
                     android:textStyle="bold" />
 
             </com.google.android.material.card.MaterialCardView>
@@ -79,13 +75,17 @@
         </FrameLayout>
 
             <!-- Quick Action Filter Chips Row (Collapses on scroll down, reappears on scroll up) -->
+            <com.zygisk_enc.notivault.view.NestedScrollableHost
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="2dp"
+                app:layout_scrollFlags="scroll|enterAlways">
+
             <HorizontalScrollView
                 android:id="@+id/scroll_chips_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="2dp"
-                android:scrollbars="none"
-                app:layout_scrollFlags="scroll|enterAlways">
+                android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -99,12 +99,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/chip_date_range"
-                        app:chipIcon="@drawable/ic_calendar"
-                        app:chipIconSize="18dp"
-                        app:chipCornerRadius="12dp"
+                        app:chipCornerRadius="20dp"
+                        app:chipBackgroundColor="?attr/glassPillFill"
                         app:chipStrokeWidth="1dp"
-                        app:chipStrokeColor="?attr/colorOutlineVariant"
-                        style="@style/Widget.Material3.Chip.Assist.Elevated" />
+                        app:chipStrokeColor="?attr/glassStroke"
+                        app:rippleColor="?attr/glassRipple"
+                        app:elevation="0dp"
+                        style="@style/Widget.Material3.Chip.Assist" />
 
                     <!-- App Rules Shortcut Chip -->
                     <com.google.android.material.chip.Chip
@@ -113,12 +114,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/chip_rules"
-                        app:chipIcon="@drawable/ic_rules"
-                        app:chipIconSize="18dp"
-                        app:chipCornerRadius="12dp"
+                        app:chipCornerRadius="20dp"
+                        app:chipBackgroundColor="?attr/glassPillFill"
                         app:chipStrokeWidth="1dp"
-                        app:chipStrokeColor="?attr/colorOutlineVariant"
-                        style="@style/Widget.Material3.Chip.Assist.Elevated" />
+                        app:chipStrokeColor="?attr/glassStroke"
+                        app:rippleColor="?attr/glassRipple"
+                        app:elevation="0dp"
+                        style="@style/Widget.Material3.Chip.Assist" />
 
                     <!-- Clear Logs Chip -->
                     <com.google.android.material.chip.Chip
@@ -127,12 +129,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/chip_clear_logs"
-                        app:chipIcon="@drawable/ic_delete_sweep"
-                        app:chipIconSize="18dp"
-                        app:chipCornerRadius="12dp"
+                        app:chipCornerRadius="20dp"
+                        app:chipBackgroundColor="?attr/glassPillFill"
                         app:chipStrokeWidth="1dp"
-                        app:chipStrokeColor="?attr/colorOutlineVariant"
-                        style="@style/Widget.Material3.Chip.Assist.Elevated" />
+                        app:chipStrokeColor="?attr/glassStroke"
+                        app:rippleColor="?attr/glassRipple"
+                        app:elevation="0dp"
+                        style="@style/Widget.Material3.Chip.Assist" />
 
                     <!-- Toasts Log Shortcut Chip -->
                     <com.google.android.material.chip.Chip
@@ -141,12 +144,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/toasts"
-                        app:chipIcon="@drawable/ic_toast_bread"
-                        app:chipIconSize="18dp"
-                        app:chipCornerRadius="12dp"
+                        app:chipCornerRadius="20dp"
+                        app:chipBackgroundColor="?attr/glassPillFill"
                         app:chipStrokeWidth="1dp"
-                        app:chipStrokeColor="?attr/colorOutlineVariant"
-                        style="@style/Widget.Material3.Chip.Assist.Elevated" />
+                        app:chipStrokeColor="?attr/glassStroke"
+                        app:rippleColor="?attr/glassRipple"
+                        app:elevation="0dp"
+                        style="@style/Widget.Material3.Chip.Assist" />
 
                     <!-- Cloud Backup Shortcut Chip -->
                     <com.google.android.material.chip.Chip
@@ -155,16 +159,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/chip_cloud_backup"
-                        app:chipIcon="@drawable/ic_cloud_upload"
-                        app:chipIconSize="18dp"
-                        app:chipCornerRadius="12dp"
+                        app:chipCornerRadius="20dp"
+                        app:chipBackgroundColor="?attr/glassPillFill"
                         app:chipStrokeWidth="1dp"
-                        app:chipStrokeColor="?attr/colorOutlineVariant"
-                        style="@style/Widget.Material3.Chip.Assist.Elevated" />
+                        app:chipStrokeColor="?attr/glassStroke"
+                        app:rippleColor="?attr/glassRipple"
+                        app:elevation="0dp"
+                        style="@style/Widget.Material3.Chip.Assist" />
 
                 </LinearLayout>
 
             </HorizontalScrollView>
+
+            </com.zygisk_enc.notivault.view.NestedScrollableHost>
 
             <!-- 3. Active Removable Filter Strip (App Filter or Date Filter) -->
             <LinearLayout
@@ -183,6 +190,12 @@
                     android:layout_height="wrap_content"
                     android:text="App: WhatsApp"
                     app:closeIconVisible="true"
+                    app:chipBackgroundColor="?attr/glassSurfaceTonal"
+                    app:chipStrokeColor="?attr/glassStrokeTonal"
+                    app:chipStrokeWidth="1dp"
+                    app:chipCornerRadius="20dp"
+                    android:textColor="?attr/colorPrimary"
+                    app:closeIconTint="?attr/colorPrimary"
                     android:visibility="gone"
                     style="@style/Widget.Material3.Chip.Input" />
 
@@ -193,6 +206,12 @@
                     android:layout_marginStart="6dp"
                     android:text="Date: Aug 28"
                     app:closeIconVisible="true"
+                    app:chipBackgroundColor="?attr/glassSurfaceTonal"
+                    app:chipStrokeColor="?attr/glassStrokeTonal"
+                    app:chipStrokeWidth="1dp"
+                    app:chipCornerRadius="20dp"
+                    android:textColor="?attr/colorPrimary"
+                    app:closeIconTint="?attr/colorPrimary"
                     android:visibility="gone"
                     style="@style/Widget.Material3.Chip.Input" />
 
@@ -232,6 +251,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:orientation="vertical"
+                android:paddingBottom="176dp"
                 android:visibility="gone">
 
                 <com.google.android.material.card.MaterialCardView
@@ -239,8 +259,9 @@
                     android:layout_height="56dp"
                     app:cardCornerRadius="28dp"
                     app:cardElevation="0dp"
-                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                    app:strokeWidth="0dp"
+                    app:cardBackgroundColor="?attr/glassSurfaceTonal"
+                    app:strokeColor="?attr/glassStrokeTonal"
+                    app:strokeWidth="1dp"
                     android:layout_marginBottom="16dp">
 
                     <ImageView
@@ -248,7 +269,7 @@
                         android:layout_height="28dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_lock"
-                        app:tint="?attr/colorOnPrimaryContainer"
+                        app:tint="?attr/colorPrimary"
                         android:importantForAccessibility="no" />
 
                 </com.google.android.material.card.MaterialCardView>
@@ -280,15 +301,28 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:orientation="vertical"
+                android:paddingBottom="176dp"
                 android:visibility="gone">
 
-                <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:src="@drawable/ic_notification"
-                    app:tint="?attr/colorOutline"
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
                     android:layout_marginBottom="16dp"
-                    android:importantForAccessibility="no" />
+                    app:cardCornerRadius="42dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="?attr/glassSurface"
+                    app:strokeColor="?attr/glassStroke"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_notification"
+                        app:tint="?attr/colorPrimary"
+                        android:importantForAccessibility="no" />
+
+                </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:layout_width="wrap_content"

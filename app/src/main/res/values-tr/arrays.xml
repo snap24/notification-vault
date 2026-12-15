@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>Asla</item>
-        <item>7 gün sonra</item>
-        <item>15 gün sonra</item>
-        <item>30 gün sonra</item>
-        <item>90 gün sonra</item>
-        <item>Özel…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>Tüm Uygulamalar (Genel)</item>
-        <item>Belirli Uygulamalar (Uygulama Bazlı)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>Sistem Varsayılanı</item>
@@ -65,4 +53,8 @@
         <item>Aylık (30 gün)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>Başlıklar, gövde metni ve fotoğraflar</item>
+        <item>Yalnızca metin ve fotoğraflar (başlıkları koru)</item>
+    </string-array>
 </resources>

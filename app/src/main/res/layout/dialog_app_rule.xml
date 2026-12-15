@@ -13,14 +13,11 @@
 
         <!-- Switch Card Container -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.NotiVault.Glass.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+            app:cardCornerRadius="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -65,14 +62,11 @@
 
         <!-- Block List Keywords Section -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.NotiVault.Glass.Card.Low"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:cardBackgroundColor="?attr/colorSurface">
+            app:cardCornerRadius="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -135,14 +129,11 @@
 
         <!-- Allow List Keywords Section -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.NotiVault.Glass.Card.Low"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:cardBackgroundColor="?attr/colorSurface">
+            app:cardCornerRadius="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -202,6 +193,8 @@
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
+
+        <include layout="@layout/layout_rule_metadata_chips" />
 
     </LinearLayout>
 

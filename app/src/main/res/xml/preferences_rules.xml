@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory>
+
+        <Preference
+            app:key="app_rules"
+            app:title="@string/pref_app_capture_title"
+            app:summary="@string/pref_app_rules_summary"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="media_capture_rules"
+            app:title="@string/media_capture_rules_title"
+            app:summary="@string/pref_media_capture_rules_summary_all"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="bundling_enabled"
+            app:title="@string/pref_bundling_enabled_title"
+            app:summary="@string/pref_bundling_enabled_summary_on"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="bundling_rules"
+            app:title="@string/pref_bundling_rules_title"
+            app:summary="@string/pref_bundling_rules_summary_all"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="duplicate_stacking_enabled"
+            app:title="@string/pref_duplicate_stacking_enabled_title"
+            app:summary="@string/pref_duplicate_stacking_enabled_summary_on"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="duplicate_stacking_rules"
+            app:title="@string/duplicate_stacking_rules_title"
+            app:summary="@string/pref_duplicate_stacking_rules_summary_all"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="auto_delete_history"
+            app:title="@string/pref_auto_delete_title"
+            app:summary="@string/pref_auto_delete_summary"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

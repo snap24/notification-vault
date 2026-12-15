@@ -4,183 +4,209 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="6dp"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurface">
+    app:strokeColor="?attr/glassStrokeStrong"
+    app:cardBackgroundColor="?attr/glassSurfaceElevated">
 
-    <androidx.core.widget.NestedScrollView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
 
+        <!-- Header: App Icon + Name + Subtitle + Close -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="20dp">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-            <!-- Header: App Icon + Name + Subtitle + Close -->
+            <ImageView
+                android:id="@+id/iv_detail_app_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:scaleType="centerCrop"
+                android:importantForAccessibility="no"
+                android:src="@android:drawable/sym_def_app_icon" />
+
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="12dp">
 
-                <ImageView
-                    android:id="@+id/iv_detail_app_icon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:scaleType="centerCrop"
-                    android:importantForAccessibility="no"
-                    android:src="@android:drawable/sym_def_app_icon" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/tv_detail_app_name"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textColor="?attr/colorPrimary"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
 
-                    <TextView
-                        android:id="@+id/tv_detail_app_name"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                        android:textColor="?attr/colorPrimary"
-                        android:textStyle="bold"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
-
-                    <TextView
-                        android:id="@+id/tv_detail_sub_info"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
-
-                </LinearLayout>
-
-                <ImageButton
-                    android:id="@+id/btn_detail_close"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_button_circle_ripple"
-                    android:src="@drawable/ic_close"
-                    app:tint="?attr/colorOnSurfaceVariant"
-                    android:contentDescription="@string/close" />
+                <TextView
+                    android:id="@+id/tv_detail_sub_info"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
 
             </LinearLayout>
 
-            <!-- Message Body Card -->
-            <com.google.android.material.card.MaterialCardView
+            <ImageButton
+                android:id="@+id/btn_detail_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_button_circle_ripple"
+                android:src="@drawable/ic_close"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@string/close" />
+
+        </LinearLayout>
+
+        <!-- Divider line -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp"
+            android:background="?attr/glassStroke" />
+
+        <!-- Scrollable Body & Media Container -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_detail_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                android:orientation="vertical">
 
-                <LinearLayout
+                <!-- Message Body Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/glassStroke"
+                    app:cardBackgroundColor="?attr/glassSurfaceLow">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <!-- Title (Selectable) -->
+                        <TextView
+                            android:id="@+id/tv_detail_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textStyle="bold"
+                            android:textIsSelectable="true" />
+
+                        <!-- Message Body / BigText (Selectable) -->
+                        <TextView
+                            android:id="@+id/tv_detail_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                            android:textColor="?attr/colorOnSurface"
+                            android:lineSpacingMultiplier="1.2"
+                            android:textIsSelectable="true" />
+
+                        <!-- Duplicate Count Pill -->
+                        <TextView
+                            android:id="@+id/tv_detail_duplicate_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_glass_pill_tonal"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="3dp"
+                            android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                            android:textColor="?attr/colorPrimary"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Media Gallery Container -->
+                <LinearLayout
+                    android:id="@+id/layout_detail_media"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:visibility="gone" />
 
-                    <!-- Title (Selectable) -->
-                    <TextView
-                        android:id="@+id/tv_detail_title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textStyle="bold"
-                        android:textIsSelectable="true" />
+            </LinearLayout>
 
-                    <!-- Message Body / BigText (Selectable) -->
-                    <TextView
-                        android:id="@+id/tv_detail_text"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                        android:textColor="?attr/colorOnSurface"
-                        android:lineSpacingMultiplier="1.2"
-                        android:textIsSelectable="true" />
+        </androidx.core.widget.NestedScrollView>
 
-                    <!-- Duplicate Count Pill -->
-                    <TextView
-                        android:id="@+id/tv_detail_duplicate_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_widget_pill"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="3dp"
-                        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorPrimary"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
+        <!-- Sleek Outlined Glass Metadata Pill -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_detail_metadata"
+            style="@style/Widget.NotiVault.Glass.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="0dp"
+            android:text="@string/desc_metadata"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="12sp"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_code"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="16dp"
+            app:iconTint="?attr/colorPrimary"
+            app:strokeColor="?attr/glassStroke" />
 
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Media Gallery Container -->
-            <LinearLayout
-                android:id="@+id/layout_detail_media"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone" />
-
-            <!-- Metadata Button Row -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_detail_metadata"
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_metadata"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:icon="@drawable/ic_info"
-                app:iconSize="16dp"
-                app:iconGravity="textStart"
-                app:cornerRadius="12dp"
-                style="@style/Widget.Material3.Button.OutlinedButton" />
-
-            <!-- Action Buttons Row (Single Line, 4 Equal Columns, at the bottom for thumb reach) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+        <!-- Action Buttons Row (Single Line, 4 Equal Columns, at the bottom for thumb reach) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/chip_detail_copy"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
                     android:layout_weight="1"
-                    android:text="@string/copy"
+                    android:text="@string/action_copy"
                     android:textSize="11.5sp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="6dp"
                     android:paddingVertical="0dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    app:icon="@drawable/ic_copy"
-                    app:iconSize="14dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="3dp"
-                    app:cornerRadius="10dp"
-                    style="@style/Widget.Material3.Button.TonalButton" />
+                    app:cornerRadius="24dp"
+                    style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/chip_detail_star"
@@ -190,16 +216,12 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/desc_star"
                     android:textSize="11.5sp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="6dp"
                     android:paddingVertical="0dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    app:icon="@drawable/ic_star_border"
-                    app:iconSize="14dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="3dp"
-                    app:cornerRadius="10dp"
-                    style="@style/Widget.Material3.Button.TonalButton" />
+                    app:cornerRadius="24dp"
+                    style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/chip_detail_open_app"
@@ -209,16 +231,12 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/open_app"
                     android:textSize="11.5sp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="6dp"
                     android:paddingVertical="0dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    app:icon="@drawable/ic_open_in_new"
-                    app:iconSize="14dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="3dp"
-                    app:cornerRadius="10dp"
-                    style="@style/Widget.Material3.Button.TonalButton" />
+                    app:cornerRadius="24dp"
+                    style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/chip_detail_delete"
@@ -228,21 +246,15 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/delete"
                     android:textSize="11.5sp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="6dp"
                     android:paddingVertical="0dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    app:icon="@drawable/ic_trash_bin"
-                    app:iconSize="14dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="3dp"
-                    app:cornerRadius="10dp"
-                    style="@style/Widget.Material3.Button.TonalButton" />
-
-            </LinearLayout>
+                    app:cornerRadius="24dp"
+                    style="@style/Widget.NotiVault.Glass.Button.Pill" />
 
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

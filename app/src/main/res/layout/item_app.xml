@@ -3,16 +3,13 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_app"
+    style="@style/Widget.NotiVault.Glass.Card.Compact"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginVertical="4dp"
     android:layout_marginHorizontal="4dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    android:foreground="?attr/selectableItemBackground">
+    app:cardCornerRadius="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -73,13 +70,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_widget_pill"
-                    android:backgroundTint="?attr/colorTertiaryContainer"
+                    android:background="@drawable/bg_glass_pill_tonal"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1dp"
                     android:text="@string/badge_work"
                     android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnTertiaryContainer"
+                    android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
                     android:visibility="gone"
                     tools:visibility="visible" />
@@ -105,8 +101,9 @@
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="?attr/colorSecondaryContainer">
+            app:strokeWidth="1dp"
+            app:strokeColor="?attr/glassStrokeTonal"
+            app:cardBackgroundColor="?attr/glassSurfaceTonal">
 
             <TextView
                 android:id="@+id/tv_notification_count"
@@ -115,7 +112,7 @@
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textColor="?attr/colorPrimary"
                 android:textStyle="bold"
                 tools:text="42" />
 

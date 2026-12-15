@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>Jamais</item>
-        <item>Après 7 jours</item>
-        <item>Après 15 jours</item>
-        <item>Après 30 jours</item>
-        <item>Après 90 jours</item>
-        <item>Personnalisé…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>Toutes les applications (Global)</item>
-        <item>Applications spécifiques (Par application)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>Par défaut du système</item>
@@ -65,4 +53,8 @@
         <item>Mensuel (30 jours)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>Titres, texte et photos</item>
+        <item>Texte et photos uniquement (garder les titres)</item>
+    </string-array>
 </resources>

@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="?attr/colorSurface"
+    android:background="@android:color/transparent"
     android:paddingBottom="24dp">
 
     <!-- Drag Handle -->
@@ -61,12 +61,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_widget_pill"
-                    android:backgroundTint="?attr/colorTertiaryContainer"
+                    android:background="@drawable/bg_glass_pill_tonal"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
                     android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnTertiaryContainer"
+                    android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
                     tools:text="Personal" />
 
@@ -98,8 +97,8 @@
             app:icon="@drawable/ic_copy"
             app:iconSize="14dp"
             app:iconGravity="textStart"
-            app:cornerRadius="10dp"
-            style="@style/Widget.Material3.Button.TonalButton" />
+            app:cornerRadius="12dp"
+            style="@style/Widget.NotiVault.Glass.Button.Tonal" />
 
     </LinearLayout>
 
@@ -129,8 +128,8 @@
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                    app:strokeColor="?attr/glassStroke"
+                    app:cardBackgroundColor="?attr/glassSurfaceLow">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -169,8 +168,8 @@
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                    app:strokeColor="?attr/glassStroke"
+                    app:cardBackgroundColor="?attr/glassSurfaceLow">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -217,8 +216,8 @@
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                    app:strokeColor="?attr/glassStroke"
+                    app:cardBackgroundColor="?attr/glassSurfaceLow">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -257,8 +256,8 @@
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                    app:strokeColor="?attr/glassStroke"
+                    app:cardBackgroundColor="?attr/glassSurfaceLow">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -307,8 +306,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:strokeColor="?attr/glassStroke"
+                app:cardBackgroundColor="?attr/glassSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -366,8 +365,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:strokeColor="?attr/glassStroke"
+                app:cardBackgroundColor="?attr/glassSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -415,8 +414,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:strokeColor="?attr/glassStroke"
+                app:cardBackgroundColor="?attr/glassSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -504,8 +503,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:strokeColor="?attr/glassStroke"
+                app:cardBackgroundColor="?attr/glassSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -545,6 +544,18 @@
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_meta_filter_rule"
+                style="@style/Widget.NotiVault.Glass.Button.Tonal"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="14dp"
+                android:text="@string/meta_action_create_filter_rule"
+                app:icon="@drawable/ic_add"
+                app:iconGravity="textStart"
+                app:iconSize="18dp"
+                app:cornerRadius="14dp" />
 
         </LinearLayout>
 

@@ -1,228 +1,358 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="20dp">
+    app:cardBackgroundColor="?attr/glassSurfaceElevated"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="0dp"
+    app:strokeColor="?attr/glassStrokeStrong"
+    app:strokeWidth="1dp">
 
-    <!-- Description -->
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/dialog_custom_days_desc"
-        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:layout_marginBottom="16dp" />
+        android:orientation="vertical"
+        android:padding="18dp">
 
-    <!-- Stepper Hero Card -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-        android:layout_marginBottom="16dp">
-
+        <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:paddingVertical="18dp"
-            android:paddingHorizontal="16dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dialog_custom_days_title"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/dialog_custom_days_desc"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_custom_days_close"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_glass_pill_ripple"
+                android:contentDescription="@string/close"
+                android:src="@drawable/ic_close"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="12dp"
+            android:background="?attr/glassStroke" />
+
+        <!-- Stepper Hero Card -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.NotiVault.Glass.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            app:cardCornerRadius="20dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center">
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="16dp">
 
-                <!-- Minus Button (Circle Elevated) -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_minus_days"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    android:foreground="?attr/selectableItemBackground">
-
-                    <ImageView
-                        android:id="@+id/btn_minus_days"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_remove"
-                        app:tint="?attr/colorPrimary"
-                        android:importantForAccessibility="no" />
-
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Days Input Container -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
                     android:gravity="center"
-                    android:layout_marginHorizontal="12dp">
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_custom_days"
-                        android:layout_width="match_parent"
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_minus_days"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        app:cardBackgroundColor="?attr/glassSurfaceTonal"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:rippleColor="?attr/glassRipple"
+                        app:strokeColor="?attr/glassStrokeTonal"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/btn_minus_days"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_remove"
+                            app:tint="?attr/colorPrimary" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
+                        android:layout_marginHorizontal="12dp"
+                        android:layout_weight="1"
                         android:gravity="center"
-                        android:inputType="number"
-                        android:maxLength="4"
-                        tools:text="7"
-                        android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
-                        android:textColor="?attr/colorPrimary"
-                        android:textStyle="bold" />
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tv_days_unit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/dialog_custom_days_unit"
-                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textStyle="bold" />
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_custom_days"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@android:color/transparent"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:maxLength="4"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="32sp"
+                            android:textStyle="bold"
+                            tools:text="7" />
 
+                        <TextView
+                            android:id="@+id/tv_days_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/dialog_custom_days_unit"
+                            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_plus_days"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        app:cardBackgroundColor="?attr/glassSurfaceTonal"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:rippleColor="?attr/glassRipple"
+                        app:strokeColor="?attr/glassStrokeTonal"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/btn_plus_days"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_add"
+                            app:tint="?attr/colorPrimary" />
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
-                <!-- Plus Button (Circle Elevated) -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_plus_days"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    android:foreground="?attr/selectableItemBackground">
-
-                    <ImageView
-                        android:id="@+id/btn_plus_days"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_add"
-                        app:tint="?attr/colorPrimary"
-                        android:importantForAccessibility="no" />
-
-                </com.google.android.material.card.MaterialCardView>
-
+                <TextView
+                    android:id="@+id/tv_retention_live_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="Auto-delete set to 7 days" />
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-            <!-- Dynamic Explanatory Status Banner -->
-            <TextView
-                android:id="@+id/tv_retention_live_summary"
+        <!-- Quick Presets -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/dialog_quick_presets"
+            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_presets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="4dp">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_never"
+                style="@style/Widget.Material3.Chip.Assist"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="Notifications older than 7 days will be deleted" />
+                android:text="@string/never"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
 
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_1"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1d (OTP)"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_3"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3d"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_7"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preset_7_days"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_14"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="14d"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_30"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preset_30_days"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_90"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preset_90_days"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_180"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preset_180_days"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_preset_365"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="365d (1y)"
+                app:chipBackgroundColor="?attr/glassPillFill"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="?attr/glassStroke"
+                app:chipStrokeWidth="1dp"
+                app:elevation="0dp"
+                app:ensureMinTouchTargetSize="false"
+                app:rippleColor="?attr/glassRipple" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Dual Pill Footer Actions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_custom_days_cancel"
+                style="@style/Widget.NotiVault.Glass.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:text="@string/cancel"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp"
+                app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_custom_days_save"
+                style="@style/Widget.NotiVault.Glass.Button.Pill"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:text="@string/save"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="13sp"
+                app:cornerRadius="24dp" />
         </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Quick Preset Chips -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/dialog_quick_presets"
-        android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:layout_marginBottom="8dp" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chip_group_presets"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_never"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/never"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="1d (OTP)"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="3d"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_7"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/preset_7_days"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_14"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="14d"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_30"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/preset_30_days"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_90"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/preset_90_days"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_180"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/preset_180_days"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_preset_365"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="365d (1y)"
-            app:chipCornerRadius="10dp"
-            style="@style/Widget.Material3.Chip.Suggestion" />
-
-    </com.google.android.material.chip.ChipGroup>
-
-</LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

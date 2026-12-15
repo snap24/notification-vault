@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="?attr/colorSurface"
+    android:background="@drawable/bg_glass_backdrop"
     android:fitsSystemWindows="true">
 
     <!-- Top AppBar -->
@@ -12,7 +12,7 @@
         android:id="@+id/toolbar_edit_rule"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
+        android:background="@android:color/transparent"
         app:title="@string/edit_rule_title"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:titleCentered="false" />
@@ -31,14 +31,11 @@
 
             <!-- App Profile Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NotiVault.Glass.Card.Elevated"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:cardCornerRadius="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -87,14 +84,11 @@
 
             <!-- Disable Capture Switch Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NotiVault.Glass.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:cardCornerRadius="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -141,14 +135,11 @@
             <!-- Master Rule Switch Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_custom_filter"
+                style="@style/Widget.NotiVault.Glass.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+                app:cardCornerRadius="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -200,11 +191,13 @@
                 android:hint="@string/dialog_rule_block_keywords"
                 android:layout_marginBottom="16dp"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                app:boxCornerRadiusTopStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:helperText="Comma-separated keywords or regex (e.g., OTP, Verification, Promo)">
+                app:boxBackgroundColor="?attr/glassInputFill"
+                app:boxStrokeColor="?attr/glassStrokeStrong"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:helperText="@string/rule_helper_block_keywords">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/tiet_block_keywords"
@@ -222,13 +215,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/dialog_rule_allow_keywords"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="12dp"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                app:boxCornerRadiusTopStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:helperText="If set, only notifications containing these keywords will be captured.">
+                app:boxBackgroundColor="?attr/glassInputFill"
+                app:boxStrokeColor="?attr/glassStrokeStrong"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:helperText="@string/rule_helper_allow_keywords">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/tiet_allow_keywords"
@@ -240,6 +235,8 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
+            <include layout="@layout/layout_rule_metadata_chips" />
+
             <!-- Action Buttons Row -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -250,25 +247,22 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_delete_rule"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.NotiVault.Glass.Button.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="50dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
                     android:text="@string/dialog_rule_delete"
-                    app:icon="@drawable/ic_delete_sweep"
-                    app:iconTint="?attr/colorError"
-                    android:textColor="?attr/colorError"
-                    app:strokeColor="?attr/colorError" />
+                    android:textColor="?attr/colorOnSurface" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_save_rule"
+                    style="@style/Widget.NotiVault.Glass.Button.Tonal"
                     android:layout_width="0dp"
                     android:layout_height="50dp"
                     android:layout_weight="1"
                     android:layout_marginStart="8dp"
-                    android:text="@string/dialog_rule_save"
-                    app:icon="@drawable/ic_check" />
+                    android:text="@string/dialog_rule_save" />
 
             </LinearLayout>
 

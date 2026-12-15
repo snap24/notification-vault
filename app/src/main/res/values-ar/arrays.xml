@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>أبدًا</item>
-        <item>بعد 7 أيام</item>
-        <item>بعد 15 يومًا</item>
-        <item>بعد 30 يومًا</item>
-        <item>بعد 90 يومًا</item>
-        <item>مخصص…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>جميع التطبيقات (عام)</item>
-        <item>تطبيقات محددة (لكل تطبيق)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>الافتراضي للنظام</item>
@@ -65,4 +53,8 @@
         <item>شهريًا (30 يومًا)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>العناوين والنصوص والصور</item>
+        <item>النصوص والصور فقط (الاحتفاظ بالعناوين)</item>
+    </string-array>
 </resources>

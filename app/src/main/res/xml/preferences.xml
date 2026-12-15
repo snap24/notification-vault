@@ -10,26 +10,20 @@
             app:summary="@string/pref_notification_access_summary"
             app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-            app:key="capture_enabled"
-            app:title="@string/pref_capture_enabled_title"
-            app:summary="@string/pref_capture_enabled_summary"
-            app:defaultValue="true"
-            app:widgetLayout="@layout/custom_preference_switch"
+        <Preference
+            app:key="settings_capture_hub"
+            app:title="@string/settings_capture_title"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="settings_rules_hub"
+            app:title="@string/settings_rules_title"
             app:iconSpaceReserved="false" />
 
         <Preference
             app:key="encryption_page"
             app:title="@string/pref_encryption_page_title"
             app:summary="@string/pref_encryption_page_summary"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="capture_extended_metadata"
-            app:title="@string/pref_extended_metadata_title"
-            app:summary="@string/pref_extended_metadata_summary"
-            app:defaultValue="false"
-            app:widgetLayout="@layout/custom_preference_switch"
             app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
@@ -40,12 +34,9 @@
             app:widgetLayout="@layout/custom_preference_switch"
             app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-            app:key="qs_tile_enabled"
-            app:title="@string/pref_qs_tile_title"
-            app:summary="@string/pref_qs_tile_summary"
-            app:defaultValue="false"
-            app:widgetLayout="@layout/custom_preference_switch"
+        <Preference
+            app:key="profile_switcher_modes"
+            app:title="@string/pref_profile_switcher_title"
             app:iconSpaceReserved="false" />
 
         <ListPreference
@@ -99,6 +90,32 @@
             app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
+            app:key="redact_notification_content"
+            app:title="@string/pref_redact_content_title"
+            app:summary="@string/pref_redact_content_summary"
+            app:defaultValue="false"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <ListPreference
+            app:key="redact_content_level"
+            app:dependency="redact_notification_content"
+            app:title="@string/pref_redact_level_title"
+            app:summary="%s"
+            app:entries="@array/redact_level_entries"
+            app:entryValues="@array/redact_level_values"
+            app:defaultValue="all"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            app:key="show_redact_dock_button"
+            app:title="@string/pref_show_redact_dock_title"
+            app:summary="@string/pref_show_redact_dock_summary"
+            app:defaultValue="true"
+            app:widgetLayout="@layout/custom_preference_switch"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
             app:key="show_read_unread_status"
             app:title="@string/pref_show_read_unread_title"
             app:summary="@string/pref_show_read_unread_summary"
@@ -123,12 +140,6 @@
     <PreferenceCategory app:title="@string/pref_category_storage">
 
         <Preference
-            app:key="auto_delete_history"
-            app:title="@string/pref_auto_delete_title"
-            app:summary="@string/pref_auto_delete_summary"
-            app:iconSpaceReserved="false" />
-
-        <Preference
             app:key="export_backup"
             app:title="@string/pref_export_backup_title"
             app:summary="@string/pref_export_backup_summary"
@@ -140,34 +151,10 @@
             app:summary="@string/pref_import_backup_summary"
             app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-            app:key="bundling_enabled"
-            app:title="@string/pref_bundling_enabled_title"
-            app:summary="@string/pref_bundling_enabled_summary_on"
-            app:defaultValue="true"
-            app:widgetLayout="@layout/custom_preference_switch"
-            app:iconSpaceReserved="false" />
-
         <Preference
-            app:key="bundling_rules"
-            app:title="@string/pref_bundling_rules_title"
-            app:summary="@string/pref_bundling_rules_summary_all"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="master_wipe_vault"
-            app:title="@string/pref_master_wipe_title"
-            app:summary="@string/pref_master_wipe_summary"
-            app:iconSpaceReserved="false" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/pref_category_rules">
-
-        <Preference
-            app:key="app_rules"
-            app:title="@string/pref_app_rules_title"
-            app:summary="@string/pref_app_rules_summary"
+            app:key="wipe_media"
+            app:title="@string/pref_wipe_media_title"
+            app:summary="@string/pref_wipe_media_summary"
             app:iconSpaceReserved="false" />
 
     </PreferenceCategory>

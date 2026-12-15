@@ -1,110 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_app_item"
+    style="@style/Widget.NotiVault.Glass.Card.Compact"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
+    android:layout_marginHorizontal="2dp"
     android:layout_marginVertical="3dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    android:foreground="?attr/selectableItemBackground">
+    app:cardCornerRadius="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="14dp"
         android:paddingVertical="10dp">
 
-        <!-- App Icon with rounded corners -->
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/iv_app_icon"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="14dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium"
-            android:src="@android:drawable/sym_def_app_icon"
-            android:importantForAccessibility="no" />
+            tools:src="@android:drawable/sym_def_app_icon" />
 
-        <!-- App Name & Package -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tv_app_name"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                tools:text="WhatsApp"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                tools:text="WhatsApp" />
 
             <TextView
-                android:id="@+id/tv_package_name"
+                android:id="@+id/tv_work_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="com.whatsapp"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:layout_marginTop="1dp" />
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_pill_tonal"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="@string/badge_work"
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                android:textColor="?attr/colorPrimary"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
+            <TextView
+                android:id="@+id/tv_system_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_pill"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="@string/badge_system"
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
         </LinearLayout>
 
-        <!-- Rule Status Pill -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_rule_badge"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginStart="10dp"
-            app:cardCornerRadius="15dp"
+            android:layout_height="28dp"
+            app:cardBackgroundColor="?attr/glassPillFill"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:cardBackgroundColor="?attr/colorSecondaryContainer">
+            app:strokeColor="?attr/glassStroke"
+            app:strokeWidth="1dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tv_rule_label"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="10dp">
-
-                <ImageView
-                    android:id="@+id/iv_rule_icon"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:src="@drawable/ic_clock"
-                    app:tint="?attr/colorOnSecondaryContainer"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:id="@+id/tv_rule_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    tools:text="Global (7d)"
-                    android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnSecondaryContainer"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
+                android:gravity="center"
+                android:paddingHorizontal="11dp"
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textStyle="bold"
+                tools:text="Global (7d)" />
         </com.google.android.material.card.MaterialCardView>
-
     </LinearLayout>
-
 </com.google.android.material.card.MaterialCardView>

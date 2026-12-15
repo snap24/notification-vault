@@ -4,36 +4,37 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
-    android:background="?attr/colorSurface"
-    android:paddingBottom="24dp">
+    android:paddingBottom="18dp">
 
-    <!-- Drag Handle -->
     <com.google.android.material.bottomsheet.BottomSheetDragHandleView
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <!-- App Header Info -->
+    <!-- Sleek Sheet Header with Optional App Icon & Pill Close Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp"
         android:paddingBottom="12dp">
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/bs_iv_app_icon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="16dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium"
-            android:src="@android:drawable/sym_def_app_icon"
-            android:importantForAccessibility="no" />
+            tools:src="@android:drawable/sym_def_app_icon" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -41,39 +42,48 @@
                 android:id="@+id/bs_tv_app_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="WhatsApp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                tools:text="Default Retention Period" />
 
             <TextView
                 android:id="@+id/bs_tv_package_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="com.whatsapp"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:ellipsize="end" />
-
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="Applied to apps without a custom override" />
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/bs_btn_close"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_glass_pill_ripple"
+            android:contentDescription="@string/close"
+            android:src="@drawable/ic_close"
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="?attr/colorOutlineVariant"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="?attr/glassStroke" />
 
-    <!-- Options List Container -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/bs_rv_rule_options"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:nestedScrollingEnabled="false"
-        android:overScrollMode="never" />
-
+        android:clipToPadding="false"
+        android:nestedScrollingEnabled="true"
+        android:overScrollMode="never"
+        android:paddingBottom="6dp" />
 </LinearLayout>

@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>Jangan Pernah</item>
-        <item>Setelah 7 hari</item>
-        <item>Setelah 15 hari</item>
-        <item>Setelah 30 hari</item>
-        <item>Setelah 90 hari</item>
-        <item>Kustom…</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>Semua Aplikasi (Global)</item>
-        <item>Aplikasi Tertentu (Per Aplikasi)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>Default Sistem</item>
@@ -65,4 +53,8 @@
         <item>Bulanan (30 hari)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>Judul, isi pesan &amp; foto</item>
+        <item>Isi pesan &amp; foto saja (pertahankan judul)</item>
+    </string-array>
 </resources>

@@ -9,6 +9,29 @@
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
         <item name="switchStyle">@style/Widget.Material3.CompoundButton.Switch</item>
         <item name="android:switchStyle">@style/Widget.Material3.CompoundButton.Switch</item>
+
+        <!-- Default Light Glass Fallbacks -->
+        <item name="glassHighlightTop">@color/glass_highlight_light</item>
+        <item name="glassInnerShadow">@color/glass_inner_shadow_light</item>
+        <item name="glassRipple">@color/glass_ripple_light</item>
+        <item name="glassScrim">@color/glass_scrim_light</item>
+        <item name="glassBackdropBase">@color/grey_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/grey_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/grey_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/grey_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/grey_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/grey_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/grey_light_glass_surface_low</item>
+        <item name="glassSurface">@color/grey_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/grey_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/grey_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/grey_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/grey_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/grey_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/grey_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/grey_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/grey_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/grey_light_glass_input_fill</item>
     </style>
 
     <!-- Transparent Theme for Biometric Action Activities -->
@@ -41,6 +64,23 @@
         <item name="colorOutline">@color/purple_light_outline</item>
         <item name="colorOutlineVariant">@color/purple_light_outlineVariant</item>
         <item name="colorSurfaceContainerHigh">@color/purple_light_surfaceContainerHigh</item>
+        <item name="glassBackdropBase">@color/purple_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/purple_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/purple_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/purple_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/purple_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/purple_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/purple_light_glass_surface_low</item>
+        <item name="glassSurface">@color/purple_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/purple_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/purple_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/purple_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/purple_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/purple_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/purple_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/purple_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/purple_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/purple_light_glass_input_fill</item>
     </style>
 
     <!-- Blue Theme -->
@@ -62,6 +102,23 @@
         <item name="colorOutline">@color/blue_light_outline</item>
         <item name="colorOutlineVariant">@color/blue_light_outlineVariant</item>
         <item name="colorSurfaceContainerHigh">@color/blue_light_surfaceContainerHigh</item>
+        <item name="glassBackdropBase">@color/blue_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/blue_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/blue_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/blue_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/blue_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/blue_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/blue_light_glass_surface_low</item>
+        <item name="glassSurface">@color/blue_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/blue_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/blue_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/blue_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/blue_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/blue_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/blue_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/blue_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/blue_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/blue_light_glass_input_fill</item>
     </style>
 
     <!-- Green Theme -->
@@ -83,6 +140,23 @@
         <item name="colorOutline">@color/green_light_outline</item>
         <item name="colorOutlineVariant">@color/green_light_outlineVariant</item>
         <item name="colorSurfaceContainerHigh">@color/green_light_surfaceContainerHigh</item>
+        <item name="glassBackdropBase">@color/green_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/green_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/green_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/green_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/green_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/green_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/green_light_glass_surface_low</item>
+        <item name="glassSurface">@color/green_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/green_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/green_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/green_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/green_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/green_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/green_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/green_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/green_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/green_light_glass_input_fill</item>
     </style>
 
     <!-- Orange Theme -->
@@ -104,6 +178,23 @@
         <item name="colorOutline">@color/orange_light_outline</item>
         <item name="colorOutlineVariant">@color/orange_light_outlineVariant</item>
         <item name="colorSurfaceContainerHigh">@color/orange_light_surfaceContainerHigh</item>
+        <item name="glassBackdropBase">@color/orange_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/orange_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/orange_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/orange_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/orange_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/orange_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/orange_light_glass_surface_low</item>
+        <item name="glassSurface">@color/orange_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/orange_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/orange_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/orange_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/orange_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/orange_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/orange_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/orange_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/orange_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/orange_light_glass_input_fill</item>
     </style>
 
     <!-- Pitch Black AMOLED Theme (Fallback light settings, will act dark anyway if triggered) -->
@@ -133,6 +224,27 @@
         <item name="colorSurfaceContainerHighest">@color/black_dark_surfaceContainerHighest</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="elevationOverlayEnabled">false</item>
+        <item name="glassHighlightTop">@color/glass_highlight_black</item>
+        <item name="glassInnerShadow">@color/glass_inner_shadow_dark</item>
+        <item name="glassRipple">@color/glass_ripple_dark</item>
+        <item name="glassScrim">@color/glass_scrim_dark</item>
+        <item name="glassBackdropBase">@color/black_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/black_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/black_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/black_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/black_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/black_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/black_glass_surface_low</item>
+        <item name="glassSurface">@color/black_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/black_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/black_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/black_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/black_glass_nav_dock</item>
+        <item name="glassStroke">@color/black_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/black_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/black_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/black_glass_pill_fill</item>
+        <item name="glassInputFill">@color/black_glass_input_fill</item>
     </style>
 
     <!-- Grey Theme (Pure Slate & Neutral Dark Charcoal, Zero Brown Tint) -->
@@ -160,5 +272,22 @@
         <item name="colorSurfaceContainer">@color/grey_light_surfaceContainer</item>
         <item name="colorSurfaceContainerHigh">@color/grey_light_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/grey_light_surfaceContainerHighest</item>
+        <item name="glassBackdropBase">@color/grey_light_glass_backdrop_base</item>
+        <item name="glassBackdropGlowTop">@color/grey_light_glass_backdrop_top</item>
+        <item name="glassBackdropGlowMid">@color/grey_light_glass_backdrop_mid</item>
+        <item name="glassBackdropGlowBottom">@color/grey_light_glass_backdrop_bottom</item>
+        <item name="glassOrbPrimary">@color/grey_light_glass_orb_primary</item>
+        <item name="glassOrbSecondary">@color/grey_light_glass_orb_secondary</item>
+        <item name="glassSurfaceLow">@color/grey_light_glass_surface_low</item>
+        <item name="glassSurface">@color/grey_light_glass_surface</item>
+        <item name="glassSurfaceHigh">@color/grey_light_glass_surface_high</item>
+        <item name="glassSurfaceElevated">@color/grey_light_glass_surface_elevated</item>
+        <item name="glassSurfaceTonal">@color/grey_light_glass_surface_tonal</item>
+        <item name="glassNavDock">@color/grey_light_glass_nav_dock</item>
+        <item name="glassStroke">@color/grey_light_glass_stroke</item>
+        <item name="glassStrokeStrong">@color/grey_light_glass_stroke_strong</item>
+        <item name="glassStrokeTonal">@color/grey_light_glass_stroke_tonal</item>
+        <item name="glassPillFill">@color/grey_light_glass_pill_fill</item>
+        <item name="glassInputFill">@color/grey_light_glass_input_fill</item>
     </style>
 </resources>

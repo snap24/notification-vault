@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="?attr/colorSurface"
+    android:background="@drawable/bg_glass_backdrop"
     android:fitsSystemWindows="true">
 
     <!-- Header Toolbar -->
@@ -12,7 +12,7 @@
         android:id="@+id/toolbar_filter"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
+        android:background="@android:color/transparent"
         app:title="@string/widget_filter_feed_title"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:titleCentered="false" />

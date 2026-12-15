@@ -3,15 +3,11 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/card_notification"
+    style="@style/Widget.NotiVault.Glass.Card.Compact"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="2.5dp"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    android:foreground="?attr/selectableItemBackground">
+    android:layout_marginVertical="3dp"
+    app:cardCornerRadius="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -69,13 +65,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
-                        android:background="@drawable/bg_widget_pill"
-                        android:backgroundTint="?attr/colorTertiaryContainer"
-                        android:paddingHorizontal="5dp"
+                        android:background="@drawable/bg_glass_pill_tonal"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:text="@string/badge_work"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnTertiaryContainer"
+                        android:textColor="?attr/colorPrimary"
                         android:textStyle="bold"
                         android:visibility="gone" />
 
@@ -84,8 +79,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="4dp"
-                        android:background="@drawable/bg_widget_pill"
-                        android:paddingHorizontal="5dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
                         android:textColor="?attr/colorError"

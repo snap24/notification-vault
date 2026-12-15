@@ -6,10 +6,10 @@
     android:layout_height="wrap_content"
     android:layout_margin="16dp"
     app:cardCornerRadius="28dp"
-    app:cardElevation="6dp"
+    app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
+    app:strokeColor="?attr/glassStrokeStrong"
+    app:cardBackgroundColor="?attr/glassSurfaceElevated">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,14 +18,15 @@
         android:gravity="center_horizontal"
         android:padding="24dp">
 
-        <!-- Trash Icon Container in Theme Grey -->
+        <!-- Trash Icon Container -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="56dp"
             android:layout_height="56dp"
             app:cardCornerRadius="28dp"
             app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+            app:strokeWidth="1dp"
+            app:strokeColor="?attr/glassStrokeTonal"
+            app:cardBackgroundColor="?attr/glassSurfaceTonal"
             android:layout_marginBottom="16dp">
 
             <ImageView
@@ -76,8 +77,8 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:text="@string/cancel"
-                app:cornerRadius="14dp"
-                style="@style/Widget.Material3.Button.OutlinedButton" />
+                app:cornerRadius="16dp"
+                style="@style/Widget.NotiVault.Glass.Button.Outlined" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_dialog_confirm_clear"
@@ -89,10 +90,11 @@
                 app:icon="@drawable/ic_delete_sweep"
                 app:iconGravity="textStart"
                 app:iconPadding="6dp"
-                app:cornerRadius="14dp"
-                app:backgroundTint="?attr/colorSurfaceContainerHighest"
-                android:textColor="?attr/colorOnSurface"
-                app:iconTint="?attr/colorOnSurface" />
+                app:cornerRadius="16dp"
+                style="@style/Widget.NotiVault.Glass.Button.Tonal"
+                android:textColor="?attr/colorError"
+                app:strokeColor="?attr/colorError"
+                app:iconTint="?attr/colorError" />
 
         </LinearLayout>
 

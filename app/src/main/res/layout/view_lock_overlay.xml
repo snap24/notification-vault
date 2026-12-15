@@ -4,7 +4,7 @@
     android:id="@+id/layout_lock_overlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
+    android:background="@drawable/bg_glass_backdrop"
     android:gravity="center"
     android:orientation="vertical"
     android:clickable="true"
@@ -36,6 +36,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_unlock"
+        style="@style/Widget.NotiVault.Glass.Button.Pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/unlock"

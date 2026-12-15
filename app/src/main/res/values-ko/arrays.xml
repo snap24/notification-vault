@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="auto_delete_entries">
-        <item>안 함</item>
-        <item>1일 후</item>
-        <item>7일 후</item>
-        <item>15일 후</item>
-        <item>30일 후</item>
-        <item>90일 후</item>
-    </string-array>
 
-    <string-array name="auto_delete_mode_entries">
-        <item>모든 앱 (전체)</item>
-        <item>특정 앱 (앱별)</item>
-    </string-array>
 
     <string-array name="language_entries">
         <item>시스템 기본값</item>
@@ -65,4 +53,8 @@
         <item>매월 (30일)</item>
     </string-array>
 
+    <string-array name="redact_level_entries">
+        <item>제목, 본문 및 사진</item>
+        <item>본문 및 사진만 (제목 유지)</item>
+    </string-array>
 </resources>
