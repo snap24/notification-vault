@@ -56,6 +56,10 @@
 3. SDK: `minSdk 26` (Android 8.0), `compileSdk` & `targetSdk 35` (Android 15).
 4. Execution: Run `./gradlew assembleRelease` (built with `dependenciesInfo` disabled and R8 shrinking enabled for clean, reproducible APKs).
 
+## Credits
+
+Thanks to [@nvllz](https://github.com/nvllz) for background capture CPU & memory optimizations, per-app capture rule fixes, and Logs/Apps data-loading improvements merged in [#34](https://github.com/snap24/notification-vault/pull/34), [#35](https://github.com/snap24/notification-vault/pull/35), and [#36](https://github.com/snap24/notification-vault/pull/36).
+
 ## Available On
 
 <a href="https://f-droid.org/packages/com.zygisk_enc.notivault"><img src=".github/assets/badge_fdroid.png" height="60" alt="Get it on F-Droid" /></a>
