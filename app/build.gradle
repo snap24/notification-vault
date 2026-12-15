@@ -10,13 +10,25 @@ android {
         applicationId "com.zygisk_enc.notivault"
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName "3.0.0"
+        versionCode 6
+        versionName "3.1.1"
+        resourceConfigurations += [
+                "en", "de", "es", "fr", "ru", "pt-rBR", "zh-rCN",
+                "it", "ja", "ko", "tr", "ar", "pl", "in", "id"
+        ]
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
     compileOptions {
@@ -41,6 +53,7 @@ dependencies {
     implementation 'androidx.core:core-splashscreen:1.0.1'
     implementation 'androidx.fragment:fragment:1.8.1'
     implementation 'androidx.preference:preference:1.2.1'
+    debugImplementation 'com.android.tools.studio.leakcanary:leakcanary:1.1.0'
 
     // Room
     def room_version = "2.6.1"
@@ -53,10 +66,11 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-livedata:$lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-runtime:$lifecycle_version"
 
-    // Navigation
+    // Navigation & Swipe Pager
     def nav_version = "2.7.7"
     implementation "androidx.navigation:navigation-fragment:$nav_version"
     implementation "androidx.navigation:navigation-ui:$nav_version"
+    implementation 'androidx.viewpager2:viewpager2:1.0.0'
 
     // Biometric Lock
     implementation 'androidx.biometric:biometric:1.2.0-alpha05'
@@ -70,4 +84,7 @@ dependencies {
     // SQLCipher for whole-database encryption
     implementation 'net.zetetic:sqlcipher-android:4.6.0@aar'
     implementation 'androidx.sqlite:sqlite:2.4.0'
+
+    // Unit Testing
+    testImplementation 'junit:junit:4.13.2'
 }

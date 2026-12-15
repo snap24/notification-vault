@@ -30,6 +30,7 @@ app/release/
 
 # Temporary / Scratch scripts
 scratch/
+*.hprof
 
 # OS files
 .DS_Store
